@@ -27,7 +27,10 @@ public class SecurityConfig {
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/api/v1/auth/**"
+            "/api/v1/auth/**",
+            // Phase 1: catalogue endpoints stay open until JWT + role rules land in Phase 2.
+            "/api/v1/books/**",
+            "/api/v1/categories/**"
     };
 
     @Bean

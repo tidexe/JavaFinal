@@ -63,6 +63,10 @@ cd backend
 ./mvnw spring-boot:run                 # defaults to the dev profile
 ```
 
+Flyway runs on startup. Against the seeded schema it creates a baseline entry
+(`V1`) without re-running the script; against an empty database it applies
+`V1__baseline_schema.sql` (tables + seed data).
+
 - API base URL: `http://localhost:8081/api/v1`
 - Health check: `http://localhost:8081/actuator/health`
 - OpenAPI UI: `http://localhost:8081/swagger-ui.html`

@@ -70,6 +70,7 @@ Response payload:
 | 401 | `40101` | Bad credentials | Wrong username or password |
 | 403 | `40300` | Forbidden | Role not allowed for this endpoint |
 | 404 | `40400` | Not found | Unknown id |
+| 405 | `40500` | Method not allowed | HTTP method not supported on this path |
 | 409 | `40900` | Conflict | Duplicate username / ISBN, no available stock |
 | 422 | `42200` | Unprocessable | Reader disabled, book off shelf |
 | 500 | `50000` | Internal error | Unhandled server exception |
