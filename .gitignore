@@ -1,0 +1,33 @@
+# --- Java / Maven ---
+backend/target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- Node / Vite ---
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+pnpm-debug.log*
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+
+# --- Environment / secrets ---
+.env
+.env.local
+*.local
+
+# --- Runtime artifacts ---
+logs/
+*.log
+data/
+
+# --- OS / Office temp files ---
+.DS_Store
+Thumbs.db
+~$*
