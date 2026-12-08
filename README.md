@@ -93,6 +93,25 @@ cd backend && ./mvnw clean package     # produces target/library-backend-0.1.0.j
 cd frontend && npm run build           # produces dist/
 ```
 
+## Tests
+
+```bash
+cd backend && ./mvnw test
+```
+
+Unit tests cover borrow / return / renew rules and fine calculation. Integration
+tests run against a real MySQL schema named `library_test` (defaults in
+`src/test/resources/application-test.yml`, overridable with `TEST_DB_URL`,
+`TEST_DB_USERNAME`, `TEST_DB_PASSWORD`). Create it once:
+
+```sql
+CREATE DATABASE library_test CHARACTER SET utf8mb4;
+GRANT ALL PRIVILEGES ON library_test.* TO 'library'@'%';
+```
+
+Coverage: concurrent borrows never drive `available_stock` negative, and the
+overdue scan flips records and upserts fines.
+
 ## Conventions
 
 - Base path `/api/v1`; every response is `{"code":0,"message":"OK","data":...}`.

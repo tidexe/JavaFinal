@@ -178,41 +178,41 @@ Estimated total: **8 weeks** (adjustable to team size; assume 1–2 developers).
 
 ### Phase 0 — Setup (Week 1)
 
-- [ ] Initialize Git repository, branch strategy, `.gitignore`, README
-- [ ] Scaffold Spring Boot project (Maven, dependencies, profiles `dev`/`prod`)
-- [ ] Scaffold Vue 3 + Vite project, ESLint/Prettier, Element Plus
-- [ ] Provision MySQL 8 locally and via Docker Compose
-- [ ] Define code style, commit message convention, PR template
+- [x] Initialize Git repository, branch strategy, `.gitignore`, README
+- [x] Scaffold Spring Boot project (Maven, dependencies, profiles `dev`/`prod`)
+- [x] Scaffold Vue 3 + Vite project, ESLint/Prettier, Element Plus
+- [x] Provision MySQL 8 locally and via Docker Compose
+- [x] Define code style, commit message convention, PR template
 
 **Exit criteria:** both projects start locally; `/actuator/health` returns `UP`; frontend renders a blank layout page.
 
 ### Phase 1 — Database & Core Backend (Weeks 2–3)
 
-- [ ] Write DDL scripts and Flyway/Liquibase migrations
-- [ ] Entities, repositories, DTOs
-- [ ] Unified response wrapper, global exception handler, error codes
-- [ ] Book & category CRUD services and controllers
-- [ ] Pagination, sorting, keyword search, validation
-- [ ] OpenAPI documentation enabled
+- [x] Write DDL scripts and Flyway/Liquibase migrations
+- [x] Entities, repositories, DTOs
+- [x] Unified response wrapper, global exception handler, error codes
+- [x] Book & category CRUD services and controllers
+- [x] Pagination, sorting, keyword search, validation
+- [x] OpenAPI documentation enabled
 
 **Exit criteria:** all book endpoints pass Postman tests; API docs reachable at `/swagger-ui.html`.
 
 ### Phase 2 — Auth & Security (Week 3–4)
 
-- [ ] Password hashing (BCrypt), login/registration
-- [ ] JWT issuance, filter, role-based method security
-- [ ] CORS configuration, rate limiting on login
-- [ ] Audit logging of sensitive operations
+- [x] Password hashing (BCrypt), login/registration
+- [x] JWT issuance, filter, role-based method security
+- [x] CORS configuration, rate limiting on login
+- [x] Audit logging of sensitive operations
 
 **Exit criteria:** protected endpoints reject unauthenticated requests with `401`; role checks return `403` correctly.
 
 ### Phase 3 — Circulation Logic (Weeks 4–5)
 
-- [ ] Borrow flow with stock locking and quota check
-- [ ] Return flow with stock restore
-- [ ] Renew rules (max renewals, not allowed when overdue or reserved)
-- [ ] Overdue detection scheduled job (daily) + fine calculation
-- [ ] Transactional consistency tests for concurrent borrow
+- [x] Borrow flow with stock locking and quota check
+- [x] Return flow with stock restore
+- [x] Renew rules (max renewals, not allowed when overdue or reserved)
+- [x] Overdue detection scheduled job (daily) + fine calculation
+- [x] Transactional consistency tests for concurrent borrow
 
 **Exit criteria:** concurrent borrow tests never produce negative `available_stock`; overdue job flags records correctly.
 

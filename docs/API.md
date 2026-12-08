@@ -401,7 +401,7 @@ Rules:
 
 - Record status must be `BORROWED` (not `OVERDUE`, not `RETURNED`).
 - `renewCount < 2` (configurable `library.max-renew`).
-- New `dueDate = current dueDate + 30 days`.
+- New `dueDate = current dueDate + library.loan-days` (default 30 days).
 
 Response `200`: updated borrow record.
 
@@ -430,6 +430,9 @@ Response item:
   "fineAmount": 0.00
 }
 ```
+
+`overdueDays` is the current number of days past due (`0` for returned records).
+Borrow responses also carry `readerName`, `readerCardNo` and `remark` for desk display.
 
 ### 5.5 `GET /borrows` — Auth: LIBRARIAN
 

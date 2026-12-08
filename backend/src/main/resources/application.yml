@@ -50,3 +50,4 @@ library:
   loan-days: 30
   max-renew: 2
   fine-per-day: 0.50
+  overdue-cron: "0 0 2 * * *"

@@ -18,15 +18,21 @@ public final class SortResolver {
     }
 
     public static Sort resolve(String sort) {
-        if (sort == null || sort.isBlank()) {
-            return Sort.by(Sort.Direction.DESC, "createdAt");
-        }
-        String[] parts = sort.split(",");
+        return resolve(sort, ALLOWED_FIELDS, "createdAt,desc");
+    }
+
+    /**
+     * Resolve {@code field,asc|desc} against an explicit whitelist, falling back to
+     * {@code defaultSort} when the parameter is absent.
+     */
+    public static Sort resolve(String sort, Set<String> allowedFields, String defaultSort) {
+        String value = (sort == null || sort.isBlank()) ? defaultSort : sort;
+        String[] parts = value.split(",");
         if (parts.length > 2) {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER, "Sort must be field,asc|desc");
         }
         String field = parts[0].trim();
-        if (!ALLOWED_FIELDS.contains(field)) {
+        if (!allowedFields.contains(field)) {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER, "Unsupported sort field: " + field);
         }
         Sort.Direction direction = Sort.Direction.ASC;

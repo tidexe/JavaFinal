@@ -2,13 +2,62 @@ package com.library.repository;
 
 import com.library.entity.BorrowRecord;
 import com.library.entity.enums.BorrowStatus;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface BorrowRecordRepository extends JpaRepository<BorrowRecord, Long> {
 
     boolean existsByBookId(Long bookId);
 
     long countByReaderIdAndStatusIn(Long readerId, List<BorrowStatus> statuses);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select br from BorrowRecord br where br.id = :id")
+    Optional<BorrowRecord> findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * Circulation desk search. {@code keyword} is a lower-cased LIKE pattern that
+     * matches reader name / card number or book title.
+     */
+    @Query("""
+            select br from BorrowRecord br
+            where (:readerId is null or br.readerId = :readerId)
+              and (:bookId is null or br.bookId = :bookId)
+              and (:status is null or br.status = :status)
+              and (:from is null or br.borrowDate >= :from)
+              and (:to is null or br.borrowDate <= :to)
+              and (:keyword is null
+                   or br.readerId in (select r.id from Reader r
+                        where lower(r.name) like :keyword or lower(r.cardNo) like :keyword)
+                   or br.bookId in (select b.id from Book b where lower(b.title) like :keyword))
+            """)
+    Page<BorrowRecord> search(@Param("readerId") Long readerId,
+                              @Param("bookId") Long bookId,
+                              @Param("status") BorrowStatus status,
+                              @Param("from") LocalDateTime from,
+                              @Param("to") LocalDateTime to,
+                              @Param("keyword") String keyword,
+                              Pageable pageable);
+
+    @Query("""
+            select br from BorrowRecord br
+            where br.status = :overdueStatus
+               or (br.status = :borrowedStatus and br.dueDate < :now)
+            """)
+    Page<BorrowRecord> findOverdue(@Param("overdueStatus") BorrowStatus overdueStatus,
+                                   @Param("borrowedStatus") BorrowStatus borrowedStatus,
+                                   @Param("now") LocalDateTime now,
+                                   Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<BorrowRecord> findByStatusAndDueDateBefore(BorrowStatus status, LocalDateTime dueDate);
 }
