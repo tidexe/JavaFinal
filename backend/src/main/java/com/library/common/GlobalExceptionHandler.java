@@ -2,6 +2,7 @@ package com.library.common;
 
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -82,6 +83,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ErrorCode.CONFLICT.getStatus())
                 .body(ApiResponse.failure(ErrorCode.CONFLICT.getCode(),
                         "Concurrent update detected, please retry"));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(ErrorCode.CONFLICT.getStatus())
+                .body(ApiResponse.failure(ErrorCode.CONFLICT.getCode(), "Duplicate or invalid value"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

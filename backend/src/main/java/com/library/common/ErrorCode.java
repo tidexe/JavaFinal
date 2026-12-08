@@ -16,6 +16,7 @@ public enum ErrorCode {
     METHOD_NOT_ALLOWED(40500, HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed"),
     CONFLICT(40900, HttpStatus.CONFLICT, "Conflict"),
     UNPROCESSABLE(42200, HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable entity"),
+    TOO_MANY_REQUESTS(42900, HttpStatus.TOO_MANY_REQUESTS, "Too many requests"),
     INTERNAL_ERROR(50000, HttpStatus.INTERNAL_SERVER_ERROR, "Internal error");
 
     private final int code;

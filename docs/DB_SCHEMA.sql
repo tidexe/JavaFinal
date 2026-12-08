@@ -211,7 +211,9 @@ INSERT INTO `book_category` (`id`, `name`, `code`, `parent_id`, `sort_order`) VA
   (5, 'Novel',            'NOVEL', 2,    1);
 
 -- Accounts --------------------------------------------------------------
--- The hash below is a PLACEHOLDER. Generate a real BCrypt hash before use, e.g.
+-- The hash below is a PLACEHOLDER. Flyway migration V2__real_seed_passwords.sql
+-- replaces them with real BCrypt hashes for the dev-only password "ChangeMe123!".
+-- Generate a real BCrypt hash before use, e.g.
 --   new BCryptPasswordEncoder().encode("ChangeMe123!")
 -- and never ship the default password in production.
 INSERT INTO `sys_user` (`id`, `username`, `password_hash`, `role`, `status`) VALUES

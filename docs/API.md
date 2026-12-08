@@ -73,6 +73,7 @@ Response payload:
 | 405 | `40500` | Method not allowed | HTTP method not supported on this path |
 | 409 | `40900` | Conflict | Duplicate username / ISBN, no available stock |
 | 422 | `42200` | Unprocessable | Reader disabled, book off shelf |
+| 429 | `42900` | Too many requests | Login rate limit exceeded |
 | 500 | `50000` | Internal error | Unhandled server exception |
 
 Error response example:
@@ -129,7 +130,7 @@ Response `200`:
 }
 ```
 
-Errors: `40101` bad credentials, `42200` account disabled.
+Errors: `40101` bad credentials, `42200` account disabled, `42900` too many login attempts.
 
 ### 2.2 `POST /auth/register` — Auth: public
 

@@ -13,6 +13,7 @@ import com.library.entity.BookCategory;
 import com.library.repository.BookCategoryRepository;
 import com.library.repository.BookRepository;
 import com.library.repository.BorrowRecordRepository;
+import com.library.service.AuditService;
 import com.library.service.BookService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -34,6 +35,7 @@ public class BookServiceImpl implements BookService {
     private final BookRepository bookRepository;
     private final BookCategoryRepository categoryRepository;
     private final BorrowRecordRepository borrowRecordRepository;
+    private final AuditService auditService;
 
     @Override
     @Transactional(readOnly = true)
@@ -81,6 +83,8 @@ public class BookServiceImpl implements BookService {
         book.setStatus(request.status() == null ? 1 : request.status());
 
         Book saved = bookRepository.saveAndFlush(book);
+        auditService.record("BOOK_CREATE", "BOOK", saved.getId(),
+                Map.of("isbn", saved.getIsbn(), "title", saved.getTitle()));
         return toSummary(saved, categoryName(saved.getCategoryId()));
     }
 
@@ -139,6 +143,8 @@ public class BookServiceImpl implements BookService {
         }
 
         Book saved = bookRepository.saveAndFlush(book);
+        auditService.record("BOOK_UPDATE", "BOOK", saved.getId(),
+                Map.of("isbn", saved.getIsbn(), "title", saved.getTitle()));
         return toSummary(saved, categoryName(saved.getCategoryId()));
     }
 
@@ -151,6 +157,8 @@ public class BookServiceImpl implements BookService {
                     "Book has borrow records; set status to 0 (off shelf) instead");
         }
         bookRepository.delete(book);
+        auditService.record("BOOK_DELETE", "BOOK", id,
+                Map.of("isbn", book.getIsbn(), "title", book.getTitle()));
     }
 
     private Specification<Book> buildSpecification(String keyword, Long categoryId,

@@ -53,8 +53,9 @@ Option B — local MySQL 8: create the database and run the schema manually:
 mysql -u root -p < docs/DB_SCHEMA.sql
 ```
 
-Seeded passwords in `docs/DB_SCHEMA.sql` are **placeholders**; real BCrypt
-hashes are generated when the auth module lands (Phase 2).
+Seeded passwords in `docs/DB_SCHEMA.sql` are **placeholders**; Flyway migration
+`V2__real_seed_passwords.sql` replaces them with working BCrypt hashes for the
+dev-only password `ChangeMe123!` (accounts: `admin`, `librarian01`, `reader2026`).
 
 ### 2. Backend
 

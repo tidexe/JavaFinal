@@ -14,6 +14,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,6 +57,7 @@ public class BookController {
     }
 
     @Operation(summary = "Create a book (LIBRARIAN)")
+    @PreAuthorize("hasAnyRole('LIBRARIAN', 'ADMIN')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<BookResponse> create(@Valid @RequestBody BookCreateRequest request) {
@@ -63,6 +65,7 @@ public class BookController {
     }
 
     @Operation(summary = "Update a book (LIBRARIAN)")
+    @PreAuthorize("hasAnyRole('LIBRARIAN', 'ADMIN')")
     @PutMapping("/{id}")
     public ApiResponse<BookResponse> update(@PathVariable Long id,
                                             @Valid @RequestBody BookUpdateRequest request) {
@@ -70,6 +73,7 @@ public class BookController {
     }
 
     @Operation(summary = "Delete a book (ADMIN)")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         bookService.delete(id);

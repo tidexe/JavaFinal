@@ -8,6 +8,7 @@ import com.library.dto.category.CategoryUpdateRequest;
 import com.library.entity.BookCategory;
 import com.library.repository.BookCategoryRepository;
 import com.library.repository.BookRepository;
+import com.library.service.AuditService;
 import com.library.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ public class CategoryServiceImpl implements CategoryService {
 
     private final BookCategoryRepository categoryRepository;
     private final BookRepository bookRepository;
+    private final AuditService auditService;
 
     @Override
     @Transactional(readOnly = true)
@@ -65,6 +67,8 @@ public class CategoryServiceImpl implements CategoryService {
         category.setSortOrder(request.sortOrder() == null ? 0 : request.sortOrder());
 
         BookCategory saved = categoryRepository.saveAndFlush(category);
+        auditService.record("CATEGORY_CREATE", "CATEGORY", saved.getId(),
+                Map.of("name", saved.getName(), "code", saved.getCode()));
         return toResponse(saved);
     }
 
@@ -95,6 +99,8 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         BookCategory saved = categoryRepository.saveAndFlush(category);
+        auditService.record("CATEGORY_UPDATE", "CATEGORY", saved.getId(),
+                Map.of("name", saved.getName(), "code", saved.getCode()));
         return toResponse(saved);
     }
 
@@ -109,6 +115,8 @@ public class CategoryServiceImpl implements CategoryService {
             throw new BusinessException(ErrorCode.CONFLICT, "Category still has child categories");
         }
         categoryRepository.delete(category);
+        auditService.record("CATEGORY_DELETE", "CATEGORY", id,
+                Map.of("name", category.getName(), "code", category.getCode()));
     }
 
     private void ensureParentExists(Long parentId, Long selfId) {
