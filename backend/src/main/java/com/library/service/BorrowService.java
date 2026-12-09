@@ -7,6 +7,7 @@ import com.library.dto.borrow.BorrowReturnRequest;
 import com.library.entity.enums.BorrowStatus;
 
 import java.time.LocalDate;
+import java.util.List;
 
 public interface BorrowService {
 
@@ -23,6 +24,9 @@ public interface BorrowService {
                                             int page, int size, String sort);
 
     PageResponse<BorrowRecordResponse> overdue(int page, int size, String sort);
+
+    /** Active loans (BORROWED / OVERDUE) of one reader, ordered by due date. */
+    List<BorrowRecordResponse> activeByReader(Long readerId);
 
     /**
      * Daily job entry point: flag past-due loans as OVERDUE and refresh their fines.

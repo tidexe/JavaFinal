@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificationExecutor<Book> {
@@ -21,4 +22,14 @@ public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificat
     boolean existsByIsbnAndIdNot(String isbn, Long id);
 
     boolean existsByCategoryId(Long categoryId);
+
+    @Query("select coalesce(sum(b.availableStock), 0) from Book b")
+    long sumAvailableStock();
+
+    /**
+     * Book count per category, used by the dashboard category distribution chart.
+     * Returns {@code [categoryId, count]} rows.
+     */
+    @Query("select b.categoryId, count(b) from Book b group by b.categoryId")
+    List<Object[]> countByCategory();
 }

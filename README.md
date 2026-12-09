@@ -4,7 +4,11 @@ Web-based library management system covering the full circulation lifecycle:
 catalogue → borrow → return → inventory, with role-based access for readers,
 librarians and admins.
 
-**Stack:** Java 17 · Spring Boot 3 · MySQL 8 · Vue 3 + Vite · Element Plus
+**Stack:** Java 17 · Spring Boot 3 · MySQL 8 · Vue 3 + Vite · Element Plus · ECharts
+
+**Status:** Phases 0–4 of the roadmap are complete — the API and the full Vue UI for staff
+and readers are implemented. Phase 5 (testing and quality) is next. Delivery notes and
+verification results are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Repository layout
 
@@ -15,7 +19,9 @@ librarians and admins.
 ├── docs/
 │   ├── API.md          # REST contract: paths, roles, payloads, error codes
 │   ├── DB_SCHEMA.sql   # MySQL 8 DDL + seed data + reference queries
-│   └── ROADMAP.md      # Stack, milestones, risks, definition of done
+│   ├── PROGRESS.md     # Phase status and delivery/verification log
+│   ├── ROADMAP.md      # Stack, milestones, risks, definition of done
+│   └── screenshots/    # Phase 4 UI captures
 ├── docker-compose.yml  # MySQL 8 service (backend/frontend added in Phase 6)
 ├── .env.example        # Environment template — copy to .env
 └── README.md
@@ -81,10 +87,21 @@ to avoid clashing with other local services.
 ```bash
 cd frontend
 npm install
-npm run dev                            # http://localhost:5173
+npm run dev                            # http://localhost:5173 (5174 if 5173 is taken)
 ```
 
-Vite proxies `/api` to `http://localhost:8081` in development.
+Vite proxies `/api` to `http://localhost:8081` in development. The backend dev
+profile allows CORS from both `5173` and `5174`; override with `FRONTEND_ORIGIN`
+for other ports or hosts.
+
+Pages:
+
+- **Staff:** dashboard (KPIs and ECharts reports), catalogue, book detail, circulation
+  desk (lend / return / renew), overdue loans, readers, fines.
+- **Reader:** catalogue, my borrows, my fines, profile.
+- **Public:** login and reader self-registration.
+
+Sign in with `admin` / `librarian01` / `reader2026`, password `ChangeMe123!`.
 
 ## Build
 
@@ -96,10 +113,12 @@ cd frontend && npm run build           # produces dist/
 ## Tests
 
 ```bash
-cd backend && ./mvnw test
+cd backend && ./mvnw test              # 13 tests: borrow/return/renew rules, fines, overdue job
+cd frontend && npm run lint            # ESLint
+cd frontend && npm run build           # production build
 ```
 
-Unit tests cover borrow / return / renew rules and fine calculation. Integration
+The backend suite covers borrow / return / renew rules and fine calculation. Integration
 tests run against a real MySQL schema named `library_test` (defaults in
 `src/test/resources/application-test.yml`, overridable with `TEST_DB_URL`,
 `TEST_DB_USERNAME`, `TEST_DB_PASSWORD`). Create it once:
@@ -112,6 +131,18 @@ GRANT ALL PRIVILEGES ON library_test.* TO 'library'@'%';
 Coverage: concurrent borrows never drive `available_stock` negative, and the
 overdue scan flips records and upserts fines.
 
+Browser smoke test (requires the backend and a running dev server):
+
+```bash
+cd frontend
+npm run smoke                          # defaults to http://localhost:5174
+```
+
+It signs in as librarian and reader, exercises catalogue → lend → return → readers →
+route guard, and checks the reader portal. It drives an installed Edge/Chrome through
+`playwright-core` (`E2E_BASE_URL` and `E2E_BROWSER_PATH` override the defaults). The run
+creates and returns one loan, so reset `borrow_record` afterwards for pristine seed data.
+
 ## Conventions
 
 - Base path `/api/v1`; every response is `{"code":0,"message":"OK","data":...}`.
@@ -123,4 +154,5 @@ overdue scan flips records and upserts fines.
 
 - [API reference](docs/API.md)
 - [Database schema](docs/DB_SCHEMA.sql)
+- [Progress log](docs/PROGRESS.md)
 - [Roadmap](docs/ROADMAP.md)

@@ -239,6 +239,14 @@ public class BorrowServiceImpl implements BorrowService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<BorrowRecordResponse> activeByReader(Long readerId) {
+        List<BorrowRecord> records = borrowRecordRepository
+                .findByReaderIdAndStatusInOrderByDueDateAsc(readerId, ACTIVE_STATUSES);
+        return toResponses(records, LocalDateTime.now(SERVER_ZONE));
+    }
+
+    @Override
     @Transactional
     public int markOverdue() {
         LocalDateTime now = LocalDateTime.now(SERVER_ZONE);

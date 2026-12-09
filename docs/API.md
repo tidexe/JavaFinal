@@ -453,6 +453,38 @@ Records whose `status = OVERDUE` or (`status = BORROWED` and `dueDate < now`). S
 | PUT | `/readers/{id}` | LIBRARIAN | Update profile fields (`name`, `email`, `phone`, `maxBorrow`) |
 | PUT | `/readers/{id}/status` | ADMIN | Enable / disable reader account |
 
+`GET /readers/{id}` returns the reader plus its current loans:
+
+```json
+{
+  "code": 0,
+  "message": "OK",
+  "data": {
+    "id": 12,
+    "cardNo": "R202600001",
+    "name": "Zhang San",
+    "email": "reader@library.dev",
+    "phone": "13800000001",
+    "status": 1,
+    "maxBorrow": 5,
+    "borrowingCount": 1,
+    "activeBorrows": [
+      {
+        "id": 5001,
+        "bookId": 101,
+        "bookTitle": "Clean Code",
+        "borrowDate": "2026-12-09",
+        "dueDate": "2027-01-08",
+        "status": "BORROWED",
+        "overdueDays": 0
+      }
+    ]
+  }
+}
+```
+
+`activeBorrows` uses the §5.4 item shape (`BORROWED` or `OVERDUE` only).
+
 `PUT /readers/{id}/status` request:
 
 ```json
@@ -493,7 +525,9 @@ Fine rate: `0.50` per overdue day (configurable `library.fine-per-day`), compute
 
 ### 8.1 `GET /reports/summary` — Auth: LIBRARIAN
 
-Query: `from`, `to` (`yyyy-MM-dd`, default = last 30 days).
+Query: `from`, `to` (`yyyy-MM-dd`, default = last 30 days, inclusive). `borrowTrend` has one
+zero-filled point per day in the range; `topBooks` is capped at 5 and ordered by borrow
+count; `categoryDistribution` counts titles per category.
 
 Response `200`:
 

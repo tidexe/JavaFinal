@@ -218,15 +218,18 @@ Estimated total: **8 weeks** (adjustable to team size; assume 1–2 developers).
 
 ### Phase 4 — Frontend Implementation (Weeks 5–7)
 
-- [ ] Login page, token storage, Axios interceptors (auto-attach token, 401 redirect)
-- [ ] Layout with role-based menu, route guards
-- [ ] Book list with search/filter/pagination, book detail, add/edit dialogs
-- [ ] Borrow/return workstation page for librarians
-- [ ] Reader portal: my borrows, renew, profile
-- [ ] Dashboard with statistics (ECharts)
-- [ ] Loading states, empty states, form validation, error toasts
+- [x] Login page, token storage, Axios interceptors (auto-attach token, 401 redirect)
+- [x] Layout with role-based menu, route guards
+- [x] Book list with search/filter/pagination, book detail, add/edit dialogs
+- [x] Borrow/return workstation page for librarians
+- [x] Reader portal: my borrows, renew, profile
+- [x] Dashboard with statistics (ECharts)
+- [x] Loading states, empty states, form validation, error toasts
 
 **Exit criteria:** full user journey works end-to-end in the browser for both roles.
+
+**Status:** complete — verified with a two-role Playwright smoke test on 2026-12-09; see
+`docs/PROGRESS.md`.
 
 ### Phase 5 — Testing & Quality (Week 7)
 

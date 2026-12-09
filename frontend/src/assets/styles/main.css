@@ -1,3 +1,17 @@
+:root {
+  --el-color-primary: #2f5d50;
+  --el-color-primary-light-3: #5a8178;
+  --el-color-primary-light-5: #8fada6;
+  --el-color-primary-light-7: #c4d6d2;
+  --el-color-primary-light-8: #dae6e3;
+  --el-color-primary-light-9: #edf3f2;
+  --el-color-primary-dark-2: #264b41;
+  --app-ink: #1f2a28;
+  --app-muted: #6b7a75;
+  --app-canvas: #f4f6f5;
+  --app-border: #e4e9e7;
+}
+
 *,
 *::before,
 *::after {
@@ -16,5 +30,126 @@ body {
     'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial,
     sans-serif;
   -webkit-font-smoothing: antialiased;
-  color: #303133;
+  color: var(--app-ink);
+  background: var(--app-canvas);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-header h1 {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+}
+
+.page-header p {
+  margin-top: 4px;
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.muted {
+  color: var(--app-muted);
+}
+
+.section-card {
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.filter-bar .el-input,
+.filter-bar .el-select {
+  width: 200px;
+}
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  flex-wrap: wrap;
+}
+
+.table-footer .summary {
+  color: var(--app-muted);
+  font-size: 13px;
+}
+
+.cover-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cover-cell .title {
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.cover-cell .subtitle {
+  color: var(--app-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.title-link {
+  color: var(--app-ink);
+  text-decoration: none;
+}
+
+.title-link:hover {
+  color: var(--el-color-primary);
+  text-decoration: underline;
+}
+
+.form-hint {
+  color: var(--app-muted);
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 28px;
+}
+
+@media (max-width: 720px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-bar .el-input,
+  .filter-bar .el-select {
+    width: 100%;
+  }
 }

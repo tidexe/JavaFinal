@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +20,36 @@ public interface BorrowRecordRepository extends JpaRepository<BorrowRecord, Long
     boolean existsByBookId(Long bookId);
 
     long countByReaderIdAndStatusIn(Long readerId, List<BorrowStatus> statuses);
+
+    long countByStatusIn(Collection<BorrowStatus> statuses);
+
+    /**
+     * Records that are flagged OVERDUE or still BORROWED but past their due date.
+     */
+    @Query("""
+            select count(br) from BorrowRecord br
+            where br.status = :overdueStatus
+               or (br.status = :borrowedStatus and br.dueDate < :now)
+            """)
+    long countOverdue(@Param("overdueStatus") BorrowStatus overdueStatus,
+                      @Param("borrowedStatus") BorrowStatus borrowedStatus,
+                      @Param("now") LocalDateTime now);
+
+    /** Active loans per reader, used to show the quota on the reader list. */
+    @Query("""
+            select br.readerId, count(br) from BorrowRecord br
+            where br.status in :statuses and br.readerId in :readerIds
+            group by br.readerId
+            """)
+    List<Object[]> countActiveByReaderIds(@Param("readerIds") Collection<Long> readerIds,
+                                          @Param("statuses") Collection<BorrowStatus> statuses);
+
+    List<BorrowRecord> findByReaderIdAndStatusInOrderByDueDateAsc(Long readerId,
+                                                                  Collection<BorrowStatus> statuses);
+
+    List<BorrowRecord> findByBorrowDateBetweenOrderByBorrowDateAsc(LocalDateTime from, LocalDateTime to);
+
+    List<BorrowRecord> findByReturnDateBetween(LocalDateTime from, LocalDateTime to);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select br from BorrowRecord br where br.id = :id")
