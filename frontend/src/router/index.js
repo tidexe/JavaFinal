@@ -10,13 +10,13 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/LoginView.vue'),
+      component: () => import('@/views/auth/LoginView.vue'),
       meta: { public: true, title: 'Sign in' },
     },
     {
       path: '/register',
       name: 'register',
-      component: () => import('@/views/RegisterView.vue'),
+      component: () => import('@/views/auth/RegisterView.vue'),
       meta: { public: true, title: 'Create account' },
     },
     {
@@ -73,19 +73,19 @@ const router = createRouter({
         {
           path: 'my-borrows',
           name: 'my-borrows',
-          component: () => import('@/views/reader/MyBorrowsView.vue'),
+          component: () => import('@/views/portal/MyBorrowsView.vue'),
           meta: { roles: ['READER'], title: 'My borrows' },
         },
         {
           path: 'my-fines',
           name: 'my-fines',
-          component: () => import('@/views/reader/MyFinesView.vue'),
+          component: () => import('@/views/portal/MyFinesView.vue'),
           meta: { roles: ['READER'], title: 'My fines' },
         },
         {
           path: 'profile',
           name: 'profile',
-          component: () => import('@/views/reader/ProfileView.vue'),
+          component: () => import('@/views/portal/ProfileView.vue'),
           meta: { roles: ['READER'], title: 'My profile' },
         },
       ],

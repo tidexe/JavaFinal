@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
-import BorrowRecordsTable from '@/components/BorrowRecordsTable.vue'
+import BorrowRecordsTable from '@/components/borrow/BorrowRecordsTable.vue'
 import { getBorrows, createBorrow, renewBorrow, returnBorrow } from '@/api/borrow'
 import { getBook, searchBooks } from '@/api/book'
 import { getReader, searchReaders } from '@/api/reader'

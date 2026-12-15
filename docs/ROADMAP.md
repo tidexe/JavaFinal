@@ -95,12 +95,13 @@ Build a web-based library management system that supports the full circulation l
 src/
 ├── api/          # Axios modules per resource (book.js, borrow.js, auth.js)
 ├── assets/       # Static files, styles
-├── components/   # Reusable components (BookCard, Pagination, ConfirmDialog)
-├── layouts/      # Main layout, reader layout
+├── components/   # Reusable components by domain (book/, borrow/, reader/)
+├── layouts/      # Main layout
 ├── router/       # Routes + navigation guards
-├── stores/       # Pinia stores (user, permission)
-├── utils/        # request.js (Axios instance), auth.js (token storage)
-└── views/        # Pages: login, books, borrows, members, reports
+├── stores/       # Pinia stores (user)
+├── utils/        # request.js (Axios instance), auth.js (token storage), helpers
+└── views/        # Pages by domain: auth/, books/, circulation/, fines/,
+                  # portal/ (reader pages), readers/, reports/
 ```
 
 ---

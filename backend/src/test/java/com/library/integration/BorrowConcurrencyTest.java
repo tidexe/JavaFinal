@@ -1,4 +1,4 @@
-package com.library;
+package com.library.integration;
 
 import com.library.common.BusinessException;
 import com.library.common.PageResponse;

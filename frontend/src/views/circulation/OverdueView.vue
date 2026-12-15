@@ -2,7 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
-import BorrowRecordsTable from '@/components/BorrowRecordsTable.vue'
+import BorrowRecordsTable from '@/components/borrow/BorrowRecordsTable.vue'
 import { getOverdueBorrows, returnBorrow } from '@/api/borrow'
 import { formatMoney } from '@/utils/format'
 

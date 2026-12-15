@@ -45,7 +45,11 @@ Pinia + Element Plus + ECharts, with a Playwright smoke test for the browser jou
 ## Layout
 
 - `backend/src/main/java/com/library/{controller,service,repository,entity,dto,config,security,common,scheduler}`
+- Backend tests: unit tests under `src/test/java/com/library/service`, MySQL integration tests
+  under `src/test/java/com/library/integration`.
 - `frontend/src/{api,components,layouts,router,stores,utils,views}`; views are grouped by
-  domain (`books`, `circulation`, `readers`, `fines`, `reader`, `reports`) plus login/register.
+  domain (`auth`, `books`, `circulation`, `fines`, `portal`, `readers`, `reports`) and
+  components by domain (`book`, `borrow`, `reader`). `portal/` holds the reader-facing pages
+  (my borrows, my fines, profile); `readers/` is the staff reader-management page.
 - `frontend/scripts/smoke-e2e.mjs` is the end-to-end browser check (`npm run smoke`).
 - `~$综合实践.docx` is a Word lock/temp file, not project content; ignore it.

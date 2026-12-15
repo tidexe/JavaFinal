@@ -2,8 +2,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
-import BorrowRecordsTable from '@/components/BorrowRecordsTable.vue'
-import ReaderFormDialog from '@/components/ReaderFormDialog.vue'
+import BorrowRecordsTable from '@/components/borrow/BorrowRecordsTable.vue'
+import ReaderFormDialog from '@/components/reader/ReaderFormDialog.vue'
 import { getReader, searchReaders, updateReaderStatus } from '@/api/reader'
 import { useUserStore } from '@/stores/user'
 

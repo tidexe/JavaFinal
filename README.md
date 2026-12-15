@@ -14,16 +14,40 @@ verification results are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ```
 .
-├── backend/            # Spring Boot REST API (Maven)
-├── frontend/           # Vue 3 SPA (Vite)
+├── backend/                          # Spring Boot REST API (Maven)
+│   ├── src/main/java/com/library/
+│   │   ├── common/                   # ApiResponse, pagination, errors, sorting
+│   │   ├── config/                   # Security/CORS, OpenAPI, LibraryProperties
+│   │   ├── controller/               # REST endpoints
+│   │   ├── dto/                      # Request/response DTOs by domain
+│   │   ├── entity/                   # JPA entities and enums
+│   │   ├── repository/               # Spring Data JPA repositories
+│   │   ├── scheduler/                # OverdueJob (02:00 scan)
+│   │   ├── security/                 # JWT filter/service, handlers, principal
+│   │   └── service/                  # Service interfaces + impl/ implementations
+│   ├── src/main/resources/           # application*.yml, Flyway db/migration
+│   └── src/test/java/com/library/    # service/ unit tests, integration/ MySQL tests
+├── frontend/                         # Vue 3 SPA (Vite)
+│   ├── scripts/                      # smoke-e2e.mjs browser smoke test
+│   ├── public/                       # Static assets served as-is
+│   └── src/
+│       ├── api/                      # Axios modules per resource
+│       ├── assets/                   # Global styles
+│       ├── components/               # book/, borrow/, reader/ reusable components
+│       ├── layouts/                  # MainLayout.vue
+│       ├── router/                   # Routes + role guards
+│       ├── stores/                   # Pinia user store
+│       ├── utils/                    # request, auth, formatting, query params
+│       └── views/                    # auth/, books/, circulation/, fines/,
+│                                     # portal/ (reader pages), readers/, reports/
 ├── docs/
-│   ├── API.md          # REST contract: paths, roles, payloads, error codes
-│   ├── DB_SCHEMA.sql   # MySQL 8 DDL + seed data + reference queries
-│   ├── PROGRESS.md     # Phase status and delivery/verification log
-│   ├── ROADMAP.md      # Stack, milestones, risks, definition of done
-│   └── screenshots/    # Phase 4 UI captures
-├── docker-compose.yml  # MySQL 8 service (backend/frontend added in Phase 6)
-├── .env.example        # Environment template — copy to .env
+│   ├── API.md                        # REST contract: paths, roles, payloads, error codes
+│   ├── DB_SCHEMA.sql                 # MySQL 8 DDL + seed data + reference queries
+│   ├── PROGRESS.md                   # Phase status and delivery/verification log
+│   ├── ROADMAP.md                    # Stack, milestones, risks, definition of done
+│   └── screenshots/                  # Phase 4 UI captures
+├── docker-compose.yml                # MySQL 8 service (backend/frontend added in Phase 6)
+├── .env.example                      # Environment template — copy to .env
 └── README.md
 ```
 
