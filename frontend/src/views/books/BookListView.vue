@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
@@ -12,6 +13,7 @@ import { useUserStore } from '@/stores/user'
 import { formatDate } from '@/utils/format'
 
 const router = useRouter()
+const { t } = useI18n()
 const userStore = useUserStore()
 
 const canManage = computed(() => userStore.isStaff)
@@ -35,18 +37,18 @@ const filters = reactive({
 const formVisible = ref(false)
 const editingBook = ref(null)
 
-const sortOptions = [
-  { label: 'Newest first', value: 'createdAt,desc' },
-  { label: 'Title A–Z', value: 'title,asc' },
-  { label: 'Author A–Z', value: 'author,asc' },
-  { label: 'Most available', value: 'availableStock,desc' },
-]
+const sortOptions = computed(() => [
+  { label: t('books.list.sortNewest'), value: 'createdAt,desc' },
+  { label: t('books.list.sortTitle'), value: 'title,asc' },
+  { label: t('books.list.sortAuthor'), value: 'author,asc' },
+  { label: t('books.list.sortMostAvailable'), value: 'availableStock,desc' },
+])
 
 const rangeLabel = computed(() => {
-  if (!total.value) return 'No results'
+  if (!total.value) return t('books.list.noResults')
   const start = (filters.page - 1) * filters.size + 1
   const end = Math.min(filters.page * filters.size, total.value)
-  return `Showing ${start}–${end} of ${total.value}`
+  return t('books.list.range', { start, end, total: total.value })
 })
 
 async function loadBooks() {
@@ -111,16 +113,20 @@ async function openEdit(row) {
 async function removeBook(row) {
   try {
     await ElMessageBox.confirm(
-      `Delete “${row.title}” from the catalogue? This cannot be undone.`,
-      'Delete book',
-      { type: 'warning', confirmButtonText: 'Delete', cancelButtonText: 'Cancel' }
+      t('books.list.deleteConfirm', { title: row.title }),
+      t('books.list.deleteTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('common.actions.delete'),
+        cancelButtonText: t('common.actions.cancel'),
+      }
     )
   } catch {
     return
   }
   try {
     await deleteBook(row.id)
-    ElMessage.success('Book deleted')
+    ElMessage.success(t('books.list.deleted'))
     loadBooks()
   } catch {
     // Conflict (borrow history exists) is explained by the API message.
@@ -141,11 +147,11 @@ onMounted(() => {
   <div class="page">
     <header class="page-header">
       <div>
-        <h1>Catalogue</h1>
-        <p>Search the shelves by title, author, ISBN or publisher.</p>
+        <h1>{{ t('books.list.title') }}</h1>
+        <p>{{ t('books.list.subtitle') }}</p>
       </div>
       <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreate">
-        Add book
+        {{ t('books.list.addBook') }}
       </el-button>
     </header>
 
@@ -153,7 +159,7 @@ onMounted(() => {
       <div class="filter-bar">
         <el-input
           v-model="filters.keyword"
-          placeholder="Title, author, ISBN, publisher"
+          :placeholder="t('books.list.keywordPlaceholder')"
           clearable
           @keyup.enter="applyFilters"
           @clear="applyFilters"
@@ -166,26 +172,38 @@ onMounted(() => {
           check-strictly
           clearable
           default-expand-all
-          placeholder="All categories"
+          :placeholder="t('books.list.allCategories')"
         />
-        <el-select v-model="filters.available" placeholder="Availability" clearable>
-          <el-option label="Available only" value="true" />
+        <el-select v-model="filters.available" :placeholder="t('books.list.availability')" clearable>
+          <el-option :label="t('books.list.availableOnly')" value="true" />
         </el-select>
-        <el-select v-if="canManage" v-model="filters.status" placeholder="Shelf status" clearable>
-          <el-option label="On shelf" :value="1" />
-          <el-option label="Off shelf" :value="0" />
+        <el-select
+          v-if="canManage"
+          v-model="filters.status"
+          :placeholder="t('books.list.shelfStatus')"
+          clearable
+        >
+          <el-option :label="t('common.shelfStatus.on')" :value="1" />
+          <el-option :label="t('common.shelfStatus.off')" :value="0" />
         </el-select>
-        <el-select v-model="filters.sort" placeholder="Sort">
-          <el-option v-for="option in sortOptions" :key="option.value" :label="option.label" :value="option.value" />
+        <el-select v-model="filters.sort" :placeholder="t('books.list.sort')">
+          <el-option
+            v-for="option in sortOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
         </el-select>
-        <el-button type="primary" plain @click="applyFilters">Search</el-button>
-        <el-button @click="resetFilters">Reset</el-button>
+        <el-button type="primary" plain @click="applyFilters">
+          {{ t('common.actions.search') }}
+        </el-button>
+        <el-button @click="resetFilters">{{ t('common.actions.reset') }}</el-button>
       </div>
     </el-card>
 
     <el-card shadow="never" class="section-card">
       <el-table v-loading="loading" :data="books" row-key="id">
-        <el-table-column label="Book" min-width="280">
+        <el-table-column :label="t('books.list.columns.book')" min-width="280">
           <template #default="{ row }">
             <div class="cover-cell">
               <BookCover :src="row.coverUrl" :title="row.title" :size="42" />
@@ -199,13 +217,13 @@ onMounted(() => {
           </template>
         </el-table-column>
 
-        <el-table-column prop="isbn" label="ISBN" width="158" />
+        <el-table-column prop="isbn" :label="t('books.list.columns.isbn')" width="158" />
 
-        <el-table-column label="Category" width="130">
+        <el-table-column :label="t('books.list.columns.category')" width="130">
           <template #default="{ row }">{{ row.categoryName || '—' }}</template>
         </el-table-column>
 
-        <el-table-column label="Stock" width="100" align="center">
+        <el-table-column :label="t('books.list.columns.stock')" width="100" align="center">
           <template #default="{ row }">
             <span :class="{ 'stock-empty': row.availableStock === 0 }">
               {{ row.availableStock }} / {{ row.totalStock }}
@@ -213,41 +231,41 @@ onMounted(() => {
           </template>
         </el-table-column>
 
-        <el-table-column label="Shelf" width="110">
+        <el-table-column :label="t('books.list.columns.shelf')" width="110">
           <template #default="{ row }">{{ row.location || '—' }}</template>
         </el-table-column>
 
-        <el-table-column label="Published" width="110">
+        <el-table-column :label="t('books.list.columns.published')" width="110">
           <template #default="{ row }">{{ formatDate(row.publishDate) }}</template>
         </el-table-column>
 
-        <el-table-column label="Status" width="100">
+        <el-table-column :label="t('books.list.columns.status')" width="100">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
-              {{ row.status === 1 ? 'On shelf' : 'Off shelf' }}
+              {{ row.status === 1 ? t('common.shelfStatus.on') : t('common.shelfStatus.off') }}
             </el-tag>
           </template>
         </el-table-column>
 
-        <el-table-column label="Actions" width="200" fixed="right">
+        <el-table-column :label="t('books.list.columns.actions')" width="200" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="router.push(`/books/${row.id}`)">
-              View
+              {{ t('common.actions.view') }}
             </el-button>
             <el-button v-if="canManage && row.status === 1 && row.availableStock > 0" link type="success" size="small" @click="lendBook(row)">
-              Lend
+              {{ t('books.list.lend') }}
             </el-button>
             <el-button v-if="canManage" link type="primary" size="small" @click="openEdit(row)">
-              Edit
+              {{ t('common.actions.edit') }}
             </el-button>
             <el-button v-if="canDelete" link type="danger" size="small" @click="removeBook(row)">
-              Delete
+              {{ t('common.actions.delete') }}
             </el-button>
           </template>
         </el-table-column>
 
         <template #empty>
-          <el-empty description="No books match your filters" :image-size="90" />
+          <el-empty :description="t('books.list.empty')" :image-size="90" />
         </template>
       </el-table>
 

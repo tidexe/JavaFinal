@@ -1,11 +1,13 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import BorrowRecordsTable from '@/components/borrow/BorrowRecordsTable.vue'
 import { getOverdueBorrows, returnBorrow } from '@/api/borrow'
 import { formatMoney } from '@/utils/format'
 
+const { t } = useI18n()
 const loading = ref(false)
 const records = ref([])
 const total = ref(0)
@@ -30,12 +32,12 @@ async function handleReturn(row) {
   let remark
   try {
     const result = await ElMessageBox.prompt(
-      `Return “${row.bookTitle}” for ${row.readerName}. Add an optional condition note.`,
-      'Return book',
+      t('circulation.returnDialog.prompt', { title: row.bookTitle, name: row.readerName }),
+      t('circulation.returnDialog.title'),
       {
-        confirmButtonText: 'Return',
-        cancelButtonText: 'Cancel',
-        inputPlaceholder: 'Returned in good condition',
+        confirmButtonText: t('circulation.returnDialog.confirm'),
+        cancelButtonText: t('common.actions.cancel'),
+        inputPlaceholder: t('circulation.returnDialog.inputPlaceholder'),
       }
     )
     remark = result.value || ''
@@ -47,10 +49,13 @@ async function handleReturn(row) {
     const updated = await returnBorrow(row.id, { remark: remark || null })
     if (Number(updated.fineAmount) > 0) {
       ElMessage.warning(
-        `Returned “${row.bookTitle}”. Overdue fine: ¥${formatMoney(updated.fineAmount)}`
+        t('circulation.returnDialog.successWithFine', {
+          title: row.bookTitle,
+          amount: formatMoney(updated.fineAmount),
+        })
       )
     } else {
-      ElMessage.success(`Returned “${row.bookTitle}”`)
+      ElMessage.success(t('circulation.returnDialog.success', { title: row.bookTitle }))
     }
     loadOverdue()
   } catch {
@@ -65,10 +70,10 @@ onMounted(loadOverdue)
   <div class="page">
     <header class="page-header">
       <div>
-        <h1>Overdue loans</h1>
-        <p>Loans that are flagged overdue or already past their due date.</p>
+        <h1>{{ t('overdue.title') }}</h1>
+        <p>{{ t('overdue.subtitle') }}</p>
       </div>
-      <el-button @click="loadOverdue">Refresh</el-button>
+      <el-button @click="loadOverdue">{{ t('common.actions.refresh') }}</el-button>
     </header>
 
     <el-card shadow="never" class="section-card">
@@ -79,7 +84,9 @@ onMounted(loadOverdue)
         @return="handleReturn"
       />
       <div class="table-footer">
-        <span class="summary">{{ total }} overdue loan{{ total === 1 ? '' : 's' }}</span>
+        <span class="summary">
+          {{ t('common.counts.overdueLoans', { count: total }, total) }}
+        </span>
         <el-pagination
           v-model:current-page="pager.page"
           v-model:page-size="pager.size"

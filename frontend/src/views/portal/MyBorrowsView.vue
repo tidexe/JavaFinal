@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import BorrowRecordsTable from '@/components/borrow/BorrowRecordsTable.vue'
@@ -8,6 +9,7 @@ import { useUserStore } from '@/stores/user'
 import { formatDateTime } from '@/utils/format'
 
 const userStore = useUserStore()
+const { t } = useI18n()
 
 const loading = ref(false)
 const records = ref([])
@@ -19,12 +21,12 @@ const filters = reactive({
   size: 10,
 })
 
-const statusOptions = [
-  { label: 'All', value: '' },
-  { label: 'Borrowed', value: 'BORROWED' },
-  { label: 'Overdue', value: 'OVERDUE' },
-  { label: 'Returned', value: 'RETURNED' },
-]
+const statusOptions = computed(() => [
+  { label: t('portal.borrows.statusAll'), value: '' },
+  { label: t('common.status.BORROWED'), value: 'BORROWED' },
+  { label: t('common.status.OVERDUE'), value: 'OVERDUE' },
+  { label: t('common.status.RETURNED'), value: 'RETURNED' },
+])
 
 const reader = computed(() => userStore.reader)
 
@@ -55,16 +57,22 @@ function applyStatus() {
 async function handleRenew(row) {
   try {
     await ElMessageBox.confirm(
-      `Extend “${row.bookTitle}” by one loan period? You can renew twice per loan.`,
-      'Renew loan',
-      { type: 'info', confirmButtonText: 'Renew', cancelButtonText: 'Cancel' }
+      t('portal.borrows.renewConfirm', { title: row.bookTitle }),
+      t('portal.borrows.renewTitle'),
+      {
+        type: 'info',
+        confirmButtonText: t('portal.borrows.renewButton'),
+        cancelButtonText: t('common.actions.cancel'),
+      }
     )
   } catch {
     return
   }
   try {
     const updated = await renewBorrow(row.id)
-    ElMessage.success(`Renewed — new due date ${formatDateTime(updated.dueDate)}`)
+    ElMessage.success(
+      t('portal.borrows.renewSuccess', { date: formatDateTime(updated.dueDate) })
+    )
     await userStore.fetchMe()
     loadRecords()
   } catch {
@@ -86,12 +94,17 @@ onMounted(async () => {
   <div class="page">
     <header class="page-header">
       <div>
-        <h1>My borrows</h1>
+        <h1>{{ t('portal.borrows.title') }}</h1>
         <p v-if="reader">
-          {{ reader.borrowingCount }} of {{ reader.maxBorrow }} loan slots in use · Card
-          {{ reader.cardNo }}
+          {{
+            t('portal.borrows.summary', {
+              count: reader.borrowingCount,
+              max: reader.maxBorrow,
+              cardNo: reader.cardNo,
+            })
+          }}
         </p>
-        <p v-else>Loans checked out under your reader card.</p>
+        <p v-else>{{ t('portal.borrows.defaultHint') }}</p>
       </div>
     </header>
 
@@ -102,7 +115,7 @@ onMounted(async () => {
             {{ option.label }}
           </el-radio-button>
         </el-radio-group>
-        <span class="muted">Have a book to return? Bring it to the circulation desk.</span>
+        <span class="muted">{{ t('portal.borrows.returnHint') }}</span>
       </div>
     </el-card>
 
@@ -116,7 +129,9 @@ onMounted(async () => {
         @renew="handleRenew"
       />
       <div class="table-footer">
-        <span class="summary">{{ total }} record{{ total === 1 ? '' : 's' }}</span>
+        <span class="summary">
+          {{ t('common.counts.records', { count: total }, total) }}
+        </span>
         <el-pagination
           v-model:current-page="filters.page"
           v-model:page-size="filters.size"

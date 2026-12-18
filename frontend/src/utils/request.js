@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 
+import i18n from '@/i18n'
 import { clearAuth, getToken } from './auth'
 
 const request = axios.create({
@@ -21,8 +22,9 @@ request.interceptors.response.use(
     const body = response.data
     if (body && typeof body === 'object' && typeof body.code === 'number') {
       if (body.code !== 0) {
-        ElMessage.error(body.message || 'Request failed')
-        return Promise.reject(new Error(body.message || 'Request failed'))
+        const message = body.message || i18n.global.t('errors.requestFailed')
+        ElMessage.error(message)
+        return Promise.reject(new Error(message))
       }
       return body.data
     }
@@ -34,7 +36,7 @@ request.interceptors.response.use(
 
     if (status === 401 && body?.code === 40100) {
       clearAuth()
-      ElMessage.error('Session expired, please sign in again')
+      ElMessage.error(i18n.global.t('errors.sessionExpired'))
       if (!window.location.pathname.endsWith('/login')) {
         window.location.assign('/login')
       }
@@ -42,9 +44,11 @@ request.interceptors.response.use(
     }
 
     if (!error.response) {
-      ElMessage.error('Network error — is the backend running?')
+      ElMessage.error(i18n.global.t('errors.network'))
     } else {
-      ElMessage.error(body?.message || error.message || 'Request failed')
+      ElMessage.error(
+        body?.message || error.message || i18n.global.t('errors.requestFailed')
+      )
     }
     return Promise.reject(error)
   }

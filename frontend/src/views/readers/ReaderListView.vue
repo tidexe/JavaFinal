@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import BorrowRecordsTable from '@/components/borrow/BorrowRecordsTable.vue'
@@ -8,6 +9,7 @@ import { getReader, searchReaders, updateReaderStatus } from '@/api/reader'
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
+const { t } = useI18n()
 const isAdmin = computed(() => userStore.isAdmin)
 
 const loading = ref(false)
@@ -79,19 +81,26 @@ async function openDetail(row) {
 
 async function toggleStatus(row) {
   const nextStatus = row.status === 1 ? 0 : 1
-  const action = nextStatus === 1 ? 'enable' : 'disable'
+  const enabling = nextStatus === 1
   try {
     await ElMessageBox.confirm(
-      `Do you want to ${action} the account of ${row.name} (${row.cardNo})?`,
-      `${action === 'enable' ? 'Enable' : 'Disable'} reader`,
-      { type: 'warning', confirmButtonText: action === 'enable' ? 'Enable' : 'Disable' }
+      t(enabling ? 'readers.confirmEnable' : 'readers.confirmDisable', {
+        name: row.name,
+        cardNo: row.cardNo,
+      }),
+      t(enabling ? 'readers.enableTitle' : 'readers.disableTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t(enabling ? 'readers.enable' : 'readers.disable'),
+        cancelButtonText: t('common.actions.cancel'),
+      }
     )
   } catch {
     return
   }
   try {
     await updateReaderStatus(row.id, nextStatus)
-    ElMessage.success(`Reader ${action}d`)
+    ElMessage.success(t(enabling ? 'readers.enabled' : 'readers.disabled'))
     loadReaders()
   } catch {
     // Error toast already shown.
@@ -105,8 +114,8 @@ onMounted(loadReaders)
   <div class="page">
     <header class="page-header">
       <div>
-        <h1>Readers</h1>
-        <p>Directory of library members, quotas and account status.</p>
+        <h1>{{ t('readers.title') }}</h1>
+        <p>{{ t('readers.subtitle') }}</p>
       </div>
     </header>
 
@@ -114,23 +123,25 @@ onMounted(loadReaders)
       <div class="filter-bar">
         <el-input
           v-model="filters.keyword"
-          placeholder="Name, card number, phone or email"
+          :placeholder="t('readers.keywordPlaceholder')"
           clearable
           @keyup.enter="applyFilters"
           @clear="applyFilters"
         />
-        <el-select v-model="filters.status" placeholder="Status" clearable>
-          <el-option label="Active" :value="1" />
-          <el-option label="Disabled" :value="0" />
+        <el-select v-model="filters.status" :placeholder="t('readers.statusPlaceholder')" clearable>
+          <el-option :label="t('common.readerStatus.active')" :value="1" />
+          <el-option :label="t('common.readerStatus.disabled')" :value="0" />
         </el-select>
-        <el-button type="primary" plain @click="applyFilters">Search</el-button>
-        <el-button @click="resetFilters">Reset</el-button>
+        <el-button type="primary" plain @click="applyFilters">
+          {{ t('common.actions.search') }}
+        </el-button>
+        <el-button @click="resetFilters">{{ t('common.actions.reset') }}</el-button>
       </div>
     </el-card>
 
     <el-card shadow="never" class="section-card">
       <el-table v-loading="loading" :data="readers" row-key="id">
-        <el-table-column label="Reader" min-width="190">
+        <el-table-column :label="t('readers.columns.reader')" min-width="190">
           <template #default="{ row }">
             <div class="reader-cell">
               <strong>{{ row.name }}</strong>
@@ -139,7 +150,7 @@ onMounted(loadReaders)
           </template>
         </el-table-column>
 
-        <el-table-column label="Contact" min-width="200">
+        <el-table-column :label="t('readers.columns.contact')" min-width="200">
           <template #default="{ row }">
             <div class="reader-cell">
               <span>{{ row.email || '—' }}</span>
@@ -148,7 +159,7 @@ onMounted(loadReaders)
           </template>
         </el-table-column>
 
-        <el-table-column label="Loans" width="120" align="center">
+        <el-table-column :label="t('readers.columns.loans')" width="120" align="center">
           <template #default="{ row }">
             <span :class="{ 'quota-full': row.borrowingCount >= row.maxBorrow }">
               {{ row.borrowingCount }} / {{ row.maxBorrow }}
@@ -156,18 +167,22 @@ onMounted(loadReaders)
           </template>
         </el-table-column>
 
-        <el-table-column label="Status" width="110">
+        <el-table-column :label="t('readers.columns.status')" width="110">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
-              {{ row.status === 1 ? 'Active' : 'Disabled' }}
+              {{ row.status === 1 ? t('common.readerStatus.active') : t('common.readerStatus.disabled') }}
             </el-tag>
           </template>
         </el-table-column>
 
-        <el-table-column label="Actions" width="220" fixed="right">
+        <el-table-column :label="t('readers.columns.actions')" width="220" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openDetail(row)">View</el-button>
-            <el-button link type="primary" size="small" @click="openEdit(row)">Edit</el-button>
+            <el-button link type="primary" size="small" @click="openDetail(row)">
+              {{ t('common.actions.view') }}
+            </el-button>
+            <el-button link type="primary" size="small" @click="openEdit(row)">
+              {{ t('common.actions.edit') }}
+            </el-button>
             <el-button
               v-if="isAdmin"
               link
@@ -175,18 +190,20 @@ onMounted(loadReaders)
               size="small"
               @click="toggleStatus(row)"
             >
-              {{ row.status === 1 ? 'Disable' : 'Enable' }}
+              {{ row.status === 1 ? t('readers.disable') : t('readers.enable') }}
             </el-button>
           </template>
         </el-table-column>
 
         <template #empty>
-          <el-empty description="No readers match your filters" :image-size="90" />
+          <el-empty :description="t('readers.empty')" :image-size="90" />
         </template>
       </el-table>
 
       <div class="table-footer">
-        <span class="summary">{{ total }} reader{{ total === 1 ? '' : 's' }}</span>
+        <span class="summary">
+          {{ t('common.counts.readers', { count: total }, total) }}
+        </span>
         <el-pagination
           v-model:current-page="filters.page"
           v-model:page-size="filters.size"
@@ -206,7 +223,7 @@ onMounted(loadReaders)
       @saved="loadReaders"
     />
 
-    <el-drawer v-model="detailVisible" title="Reader profile" size="620px">
+    <el-drawer v-model="detailVisible" :title="t('readers.drawerTitle')" size="620px">
       <div v-loading="detailLoading">
         <template v-if="detail">
           <div class="drawer-head">
@@ -215,18 +232,26 @@ onMounted(loadReaders)
               <p class="muted">{{ detail.cardNo }}</p>
             </div>
             <el-tag :type="detail.status === 1 ? 'success' : 'info'">
-              {{ detail.status === 1 ? 'Active' : 'Disabled' }}
+              {{ detail.status === 1 ? t('common.readerStatus.active') : t('common.readerStatus.disabled') }}
             </el-tag>
           </div>
 
           <el-descriptions :column="2" border class="drawer-desc">
-            <el-descriptions-item label="Email">{{ detail.email || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="Phone">{{ detail.phone || '—' }}</el-descriptions-item>
-            <el-descriptions-item label="Borrow quota">{{ detail.maxBorrow }}</el-descriptions-item>
-            <el-descriptions-item label="Active loans">{{ detail.borrowingCount }}</el-descriptions-item>
+            <el-descriptions-item :label="t('readers.description.email')">
+              {{ detail.email || '—' }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('readers.description.phone')">
+              {{ detail.phone || '—' }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('readers.description.quota')">
+              {{ detail.maxBorrow }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('readers.description.activeLoans')">
+              {{ detail.borrowingCount }}
+            </el-descriptions-item>
           </el-descriptions>
 
-          <h3 class="drawer-section">Loans currently held</h3>
+          <h3 class="drawer-section">{{ t('readers.activeLoansSection') }}</h3>
           <BorrowRecordsTable :records="detail.activeBorrows" :show-reader="false" />
         </template>
       </div>

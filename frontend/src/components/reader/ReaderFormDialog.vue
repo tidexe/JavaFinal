@@ -1,5 +1,6 @@
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 
 import { updateReader } from '@/api/reader'
@@ -10,6 +11,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'saved'])
+const { t } = useI18n()
 
 const formRef = ref()
 const saving = ref(false)
@@ -21,11 +23,29 @@ const form = reactive({
   maxBorrow: 5,
 })
 
-const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  email: [{ type: 'email', message: 'Enter a valid email address', trigger: 'blur' }],
-  maxBorrow: [{ required: true, message: 'Borrow quota is required', trigger: 'change' }],
-}
+const rules = computed(() => ({
+  name: [
+    {
+      required: true,
+      message: t('readers.form.validation.nameRequired'),
+      trigger: 'blur',
+    },
+  ],
+  email: [
+    {
+      type: 'email',
+      message: t('readers.form.validation.emailInvalid'),
+      trigger: 'blur',
+    },
+  ],
+  maxBorrow: [
+    {
+      required: true,
+      message: t('readers.form.validation.quotaRequired'),
+      trigger: 'change',
+    },
+  ],
+}))
 
 watch(
   () => props.modelValue,
@@ -56,7 +76,7 @@ async function submit() {
       phone: form.phone,
       maxBorrow: Number(form.maxBorrow),
     })
-    ElMessage.success('Reader profile updated')
+    ElMessage.success(t('readers.updated'))
     emit('saved')
     close()
   } catch {
@@ -70,29 +90,31 @@ async function submit() {
 <template>
   <el-dialog
     :model-value="modelValue"
-    title="Edit reader"
+    :title="t('readers.form.title')"
     width="480px"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-      <el-form-item label="Name" prop="name">
+      <el-form-item :label="t('readers.form.name')" prop="name">
         <el-input v-model="form.name" maxlength="50" />
       </el-form-item>
-      <el-form-item label="Email" prop="email">
+      <el-form-item :label="t('readers.form.email')" prop="email">
         <el-input v-model="form.email" maxlength="100" />
       </el-form-item>
-      <el-form-item label="Phone">
+      <el-form-item :label="t('readers.form.phone')">
         <el-input v-model="form.phone" maxlength="20" />
       </el-form-item>
-      <el-form-item label="Borrow quota" prop="maxBorrow">
+      <el-form-item :label="t('readers.description.quota')" prop="maxBorrow">
         <el-input-number v-model="form.maxBorrow" :min="1" :max="50" style="width: 100%" />
-        <div class="form-hint">Maximum number of books on loan at the same time.</div>
+        <div class="form-hint">{{ t('readers.form.quotaHint') }}</div>
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="close">Cancel</el-button>
-      <el-button type="primary" :loading="saving" @click="submit">Save changes</el-button>
+      <el-button @click="close">{{ t('common.actions.cancel') }}</el-button>
+      <el-button type="primary" :loading="saving" @click="submit">
+        {{ t('common.actions.save') }}
+      </el-button>
     </template>
   </el-dialog>
 </template>

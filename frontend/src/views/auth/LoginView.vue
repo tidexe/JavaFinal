@@ -1,13 +1,16 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
+import LocaleSwitch from '@/components/common/LocaleSwitch.vue'
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const { t } = useI18n()
 
 const formRef = ref()
 const loading = ref(false)
@@ -17,10 +20,10 @@ const form = reactive({
   password: '',
 })
 
-const rules = {
-  username: [{ required: true, message: 'Username is required', trigger: 'blur' }],
-  password: [{ required: true, message: 'Password is required', trigger: 'blur' }],
-}
+const rules = computed(() => ({
+  username: [{ required: true, message: t('auth.login.validation.usernameRequired'), trigger: 'blur' }],
+  password: [{ required: true, message: t('auth.login.validation.passwordRequired'), trigger: 'blur' }],
+}))
 
 async function submit() {
   const valid = await formRef.value.validate().catch(() => false)
@@ -29,7 +32,7 @@ async function submit() {
   loading.value = true
   try {
     await userStore.login({ username: form.username, password: form.password })
-    ElMessage.success(`Welcome back, ${userStore.displayName}`)
+    ElMessage.success(t('auth.login.welcome', { name: userStore.displayName }))
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : null
     router.push(redirect || userStore.homeRoute)
   } catch {
@@ -42,26 +45,24 @@ async function submit() {
 
 <template>
   <div class="auth-page">
+    <LocaleSwitch class="auth-locale" />
     <section class="auth-story">
       <div class="story-brand">
         <span class="story-mark">L</span>
-        <span>The Library</span>
+        <span>{{ t('auth.brandName') }}</span>
       </div>
       <div class="story-copy">
-        <p class="eyebrow">Circulation · Catalogue · Insights</p>
-        <h1>Every book accounted for.</h1>
-        <p class="lede">
-          A calm workspace for librarians and readers — search the shelves, lend and return
-          copies, and keep an eye on what is overdue.
-        </p>
+        <p class="eyebrow">{{ t('auth.login.heroEyebrow') }}</p>
+        <h1>{{ t('auth.login.heroTitle') }}</h1>
+        <p class="lede">{{ t('auth.login.heroLede') }}</p>
       </div>
-      <div class="story-foot">Spring Boot · Vue 3 · MySQL</div>
+      <div class="story-foot">{{ t('auth.login.heroFoot') }}</div>
     </section>
 
     <section class="auth-panel">
       <div class="auth-card">
-        <h2>Sign in</h2>
-        <p class="muted">Use your library account to continue.</p>
+        <h2>{{ t('auth.login.title') }}</h2>
+        <p class="muted">{{ t('auth.login.subtitle') }}</p>
 
         <el-form
           ref="formRef"
@@ -71,10 +72,10 @@ async function submit() {
           class="auth-form"
           @submit.prevent="submit"
         >
-          <el-form-item label="Username" prop="username">
+          <el-form-item :label="t('auth.login.username')" prop="username">
             <el-input v-model="form.username" size="large" autocomplete="username" />
           </el-form-item>
-          <el-form-item label="Password" prop="password">
+          <el-form-item :label="t('auth.login.password')" prop="password">
             <el-input
               v-model="form.password"
               type="password"
@@ -85,19 +86,19 @@ async function submit() {
             />
           </el-form-item>
           <el-button type="primary" size="large" class="submit" :loading="loading" @click="submit">
-            Continue
+            {{ t('auth.login.submit') }}
           </el-button>
         </el-form>
 
         <div class="auth-links">
-          <span class="muted">New reader?</span>
-          <router-link to="/register">Create an account</router-link>
+          <span class="muted">{{ t('auth.login.newReader') }}</span>
+          <router-link to="/register">{{ t('auth.login.createAccount') }}</router-link>
         </div>
 
         <div class="demo-box">
-          <strong>Demo accounts</strong>
-          <span>admin · librarian01 · reader2026</span>
-          <span>Password: ChangeMe123!</span>
+          <strong>{{ t('auth.login.demoTitle') }}</strong>
+          <span>{{ t('auth.login.demoAccounts') }}</span>
+          <span>{{ t('auth.login.demoPasswordLabel') }}: ChangeMe123!</span>
         </div>
       </div>
     </section>
@@ -110,6 +111,14 @@ async function submit() {
   display: grid;
   grid-template-columns: minmax(360px, 1fr) minmax(420px, 520px);
   background: #f6f8f7;
+  position: relative;
+}
+
+.auth-locale {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  z-index: 5;
 }
 
 .auth-story {

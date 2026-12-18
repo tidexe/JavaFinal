@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { ElMessage } from 'element-plus'
 
 import MainLayout from '@/layouts/MainLayout.vue'
+import i18n from '@/i18n'
 import { useUserStore } from '@/stores/user'
 
 const router = createRouter({
@@ -11,13 +12,13 @@ const router = createRouter({
       path: '/login',
       name: 'login',
       component: () => import('@/views/auth/LoginView.vue'),
-      meta: { public: true, title: 'Sign in' },
+      meta: { public: true, title: 'routes.login' },
     },
     {
       path: '/register',
       name: 'register',
       component: () => import('@/views/auth/RegisterView.vue'),
-      meta: { public: true, title: 'Create account' },
+      meta: { public: true, title: 'routes.register' },
     },
     {
       path: '/',
@@ -32,61 +33,61 @@ const router = createRouter({
           path: 'dashboard',
           name: 'dashboard',
           component: () => import('@/views/reports/DashboardView.vue'),
-          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'Dashboard' },
+          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'routes.dashboard' },
         },
         {
           path: 'books',
           name: 'books',
           component: () => import('@/views/books/BookListView.vue'),
-          meta: { title: 'Catalogue' },
+          meta: { title: 'routes.catalogue' },
         },
         {
           path: 'books/:id',
           name: 'book-detail',
           component: () => import('@/views/books/BookDetailView.vue'),
-          meta: { title: 'Book detail' },
+          meta: { title: 'routes.bookDetail' },
         },
         {
           path: 'circulation',
           name: 'circulation',
           component: () => import('@/views/circulation/CirculationView.vue'),
-          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'Circulation desk' },
+          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'routes.circulation' },
         },
         {
           path: 'overdue',
           name: 'overdue',
           component: () => import('@/views/circulation/OverdueView.vue'),
-          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'Overdue loans' },
+          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'routes.overdue' },
         },
         {
           path: 'readers',
           name: 'readers',
           component: () => import('@/views/readers/ReaderListView.vue'),
-          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'Readers' },
+          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'routes.readers' },
         },
         {
           path: 'fines',
           name: 'fines',
           component: () => import('@/views/fines/FineListView.vue'),
-          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'Fines' },
+          meta: { roles: ['LIBRARIAN', 'ADMIN'], title: 'routes.fines' },
         },
         {
           path: 'my-borrows',
           name: 'my-borrows',
           component: () => import('@/views/portal/MyBorrowsView.vue'),
-          meta: { roles: ['READER'], title: 'My borrows' },
+          meta: { roles: ['READER'], title: 'routes.myBorrows' },
         },
         {
           path: 'my-fines',
           name: 'my-fines',
           component: () => import('@/views/portal/MyFinesView.vue'),
-          meta: { roles: ['READER'], title: 'My fines' },
+          meta: { roles: ['READER'], title: 'routes.myFines' },
         },
         {
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/portal/ProfileView.vue'),
-          meta: { roles: ['READER'], title: 'My profile' },
+          meta: { roles: ['READER'], title: 'routes.profile' },
         },
       ],
     },
@@ -119,17 +120,11 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.roles && !to.meta.roles.includes(userStore.role)) {
-    ElMessage.warning('You do not have permission to open that page')
+    ElMessage.warning(i18n.global.t('errors.forbidden'))
     return { name: 'home' }
   }
 
   return true
-})
-
-router.afterEach((to) => {
-  document.title = to.meta.title
-    ? `${to.meta.title} · Library Management System`
-    : 'Library Management System'
 })
 
 export default router

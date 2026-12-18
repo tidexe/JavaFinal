@@ -1,10 +1,12 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import { useUserStore } from '@/stores/user'
 import { initials } from '@/utils/format'
 
 const userStore = useUserStore()
+const { t } = useI18n()
 const loading = ref(false)
 
 const reader = computed(() => userStore.reader)
@@ -32,10 +34,10 @@ onMounted(loadProfile)
   <div class="page">
     <header class="page-header">
       <div>
-        <h1>My profile</h1>
-        <p>Your library card and account details.</p>
+        <h1>{{ t('portal.profile.title') }}</h1>
+        <p>{{ t('portal.profile.subtitle') }}</p>
       </div>
-      <el-button :loading="loading" @click="loadProfile">Refresh</el-button>
+      <el-button :loading="loading" @click="loadProfile">{{ t('common.actions.refresh') }}</el-button>
     </header>
 
     <el-card v-loading="loading" shadow="never" class="section-card profile-card">
@@ -43,30 +45,43 @@ onMounted(loadProfile)
         <el-avatar :size="64" class="profile-avatar">{{ initials(reader?.name || userStore.displayName) }}</el-avatar>
         <div class="profile-identity">
           <h2>{{ reader?.name || userStore.displayName }}</h2>
-          <p class="muted">{{ userStore.user?.username }} · {{ userStore.role }}</p>
+          <p class="muted">
+            {{ userStore.user?.username }} ·
+            {{ userStore.role ? t(`common.roles.${userStore.role}`) : '' }}
+          </p>
         </div>
         <el-tag :type="reader?.status === 1 ? 'success' : 'info'">
-          {{ reader?.status === 1 ? 'Active member' : 'Disabled' }}
+          {{
+            reader?.status === 1
+              ? t('portal.profile.memberActive')
+              : t('common.readerStatus.disabled')
+          }}
         </el-tag>
       </div>
 
       <div v-if="reader" class="profile-body">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="Card number">{{ reader.cardNo }}</el-descriptions-item>
-          <el-descriptions-item label="Borrow quota">{{ reader.maxBorrow }} books</el-descriptions-item>
-          <el-descriptions-item label="Email">{{ reader.email || '—' }}</el-descriptions-item>
-          <el-descriptions-item label="Phone">{{ reader.phone || '—' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('portal.profile.cardNumber')">
+            {{ reader.cardNo }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('portal.profile.borrowQuota')">
+            {{ t('portal.profile.booksCount', { count: reader.maxBorrow }) }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('portal.profile.email')">
+            {{ reader.email || '—' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('portal.profile.phone')">
+            {{ reader.phone || '—' }}
+          </el-descriptions-item>
         </el-descriptions>
 
         <div class="quota-block">
           <div class="quota-label">
-            <span>Loan slots in use</span>
+            <span>{{ t('portal.profile.loanSlots') }}</span>
             <strong>{{ reader.borrowingCount }} / {{ reader.maxBorrow }}</strong>
           </div>
           <el-progress :percentage="quotaPercent" :show-text="false" :stroke-width="8" />
-          <p class="form-hint">
-            Contact a librarian if your name, email, phone or quota needs updating.
-          </p>
+          <p class="form-hint">{{ t('portal.profile.quotaHint') }}</p>
         </div>
       </div>
 
@@ -75,25 +90,25 @@ onMounted(loadProfile)
         type="warning"
         :closable="false"
         show-icon
-        title="No reader profile linked to this account"
-        description="Ask a librarian to create a reader card for you."
+        :title="t('portal.profile.noReaderTitle')"
+        :description="t('portal.profile.noReaderDescription')"
       />
     </el-card>
 
     <el-card shadow="never" class="section-card">
-      <template #header><strong>Quick links</strong></template>
+      <template #header><strong>{{ t('portal.profile.quickLinks') }}</strong></template>
       <div class="quick-links">
         <router-link to="/my-borrows" class="quick-link">
-          <strong>My borrows</strong>
-          <span class="muted">Renew loans and check due dates</span>
+          <strong>{{ t('portal.profile.links.myBorrowsTitle') }}</strong>
+          <span class="muted">{{ t('portal.profile.links.myBorrowsHint') }}</span>
         </router-link>
         <router-link to="/my-fines" class="quick-link">
-          <strong>My fines</strong>
-          <span class="muted">See any overdue charges</span>
+          <strong>{{ t('portal.profile.links.myFinesTitle') }}</strong>
+          <span class="muted">{{ t('portal.profile.links.myFinesHint') }}</span>
         </router-link>
         <router-link to="/books" class="quick-link">
-          <strong>Catalogue</strong>
-          <span class="muted">Browse the shelves</span>
+          <strong>{{ t('portal.profile.links.catalogueTitle') }}</strong>
+          <span class="muted">{{ t('portal.profile.links.catalogueHint') }}</span>
         </router-link>
       </div>
     </el-card>

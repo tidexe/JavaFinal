@@ -1,4 +1,6 @@
 <script setup>
+import { useI18n } from 'vue-i18n'
+
 import { formatDateTime, formatMoney, borrowStatusType } from '@/utils/format'
 
 defineProps({
@@ -11,6 +13,7 @@ defineProps({
 })
 
 const emit = defineEmits(['return', 'renew'])
+const { t } = useI18n()
 
 function canRenewRecord(record, maxRenew) {
   return record.status === 'BORROWED' && record.renewCount < maxRenew
@@ -19,7 +22,7 @@ function canRenewRecord(record, maxRenew) {
 
 <template>
   <el-table v-loading="loading" :data="records" class="records-table">
-    <el-table-column label="Book" min-width="220">
+    <el-table-column :label="t('borrowTable.columns.book')" min-width="220">
       <template #default="{ row }">
         <div class="book-cell">
           <span class="book-title">{{ row.bookTitle || '—' }}</span>
@@ -28,7 +31,7 @@ function canRenewRecord(record, maxRenew) {
       </template>
     </el-table-column>
 
-    <el-table-column v-if="showReader" label="Reader" min-width="150">
+    <el-table-column v-if="showReader" :label="t('borrowTable.columns.reader')" min-width="150">
       <template #default="{ row }">
         <div class="book-cell">
           <span class="book-title">{{ row.readerName || '—' }}</span>
@@ -37,30 +40,32 @@ function canRenewRecord(record, maxRenew) {
       </template>
     </el-table-column>
 
-    <el-table-column label="Borrowed" width="150">
+    <el-table-column :label="t('borrowTable.columns.borrowed')" width="150">
       <template #default="{ row }">{{ formatDateTime(row.borrowDate) }}</template>
     </el-table-column>
 
-    <el-table-column label="Due" width="150">
+    <el-table-column :label="t('borrowTable.columns.due')" width="150">
       <template #default="{ row }">
         <div>{{ formatDateTime(row.dueDate) }}</div>
         <div v-if="row.overdueDays > 0" class="overdue-note">
-          {{ row.overdueDays }} day{{ row.overdueDays === 1 ? '' : 's' }} overdue
+          {{ t('common.counts.overdueDays', { count: row.overdueDays }, row.overdueDays) }}
         </div>
       </template>
     </el-table-column>
 
-    <el-table-column label="Status" width="110">
+    <el-table-column :label="t('borrowTable.columns.status')" width="110">
       <template #default="{ row }">
-        <el-tag :type="borrowStatusType(row.status)" size="small">{{ row.status }}</el-tag>
+        <el-tag :type="borrowStatusType(row.status)" size="small">
+          {{ t(`common.status.${row.status}`) }}
+        </el-tag>
       </template>
     </el-table-column>
 
-    <el-table-column label="Renewals" width="92" align="center">
+    <el-table-column :label="t('borrowTable.columns.renewals')" width="92" align="center">
       <template #default="{ row }">{{ row.renewCount }}</template>
     </el-table-column>
 
-    <el-table-column label="Fine" width="92" align="right">
+    <el-table-column :label="t('borrowTable.columns.fine')" width="92" align="right">
       <template #default="{ row }">
         <span :class="{ 'fine-due': Number(row.fineAmount) > 0 }">
           ¥{{ formatMoney(row.fineAmount) }}
@@ -68,7 +73,12 @@ function canRenewRecord(record, maxRenew) {
       </template>
     </el-table-column>
 
-    <el-table-column v-if="canReturn || canRenew" label="Actions" width="140" fixed="right">
+    <el-table-column
+      v-if="canReturn || canRenew"
+      :label="t('borrowTable.columns.actions')"
+      width="140"
+      fixed="right"
+    >
       <template #default="{ row }">
         <el-button
           v-if="canReturn && row.status !== 'RETURNED'"
@@ -77,7 +87,7 @@ function canRenewRecord(record, maxRenew) {
           size="small"
           @click="emit('return', row)"
         >
-          Return
+          {{ t('borrowTable.return') }}
         </el-button>
         <el-button
           v-if="canRenew && canRenewRecord(row, maxRenew)"
@@ -86,13 +96,13 @@ function canRenewRecord(record, maxRenew) {
           size="small"
           @click="emit('renew', row)"
         >
-          Renew
+          {{ t('borrowTable.renew') }}
         </el-button>
       </template>
     </el-table-column>
 
     <template #empty>
-      <el-empty description="No loan records yet" :image-size="80" />
+      <el-empty :description="t('borrowTable.empty')" :image-size="80" />
     </template>
   </el-table>
 </template>

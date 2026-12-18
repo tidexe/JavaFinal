@@ -18,6 +18,29 @@ entries go on top under **Log**.
 
 ## Log
 
+### 2026-12-18 — Internationalization (English + Simplified Chinese)
+
+**Shipped**
+
+- Added `vue-i18n` (Composition API mode) with locale bundles in `frontend/src/i18n/locales/`
+  (`en.js`, `zh-CN.js`); locale detection defaults to the stored `library.locale` preference,
+  then the browser language (`zh*` → `zh-CN`, otherwise `en`), with English fallback.
+- Language switcher (`components/common/LocaleSwitch.vue`) on the login/register pages and in
+  the staff/reader header; switching persists the choice, updates `<html lang>` and
+  `document.title`, and syncs Element Plus locale (`el-config-provider`).
+- Translated all UI copy, validation messages, confirm dialogs, toast messages, route titles,
+  role/status labels and ECharts labels/tooltips; pluralized record/loan/fine/reader counts.
+- Updated `frontend/scripts/smoke-e2e.mjs` to assert the localized status label (`Returned`).
+
+**Verification**
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Frontend lint | `cd frontend && npm run lint` | clean |
+| Frontend build | `cd frontend && npm run build` | success (chunk-size warning only) |
+| Browser E2E (English) | `npm run smoke` against Vite + backend | all Phase 4 checks passed |
+| Browser i18n check (zh-CN) | Playwright: auto-detect, switch + reload persistence, librarian/reader pages, Element Plus locale | passed; no missing i18n keys or warnings |
+
 ### 2026-12-09 — Phase 4: frontend implementation (complete)
 
 **Shipped**

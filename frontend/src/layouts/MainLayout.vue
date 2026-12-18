@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
@@ -14,12 +15,14 @@ import {
   User,
 } from '@element-plus/icons-vue'
 
+import LocaleSwitch from '@/components/common/LocaleSwitch.vue'
 import { useUserStore } from '@/stores/user'
 import { initials } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const { t } = useI18n()
 
 const isStaff = computed(() => userStore.isStaff)
 const isReader = computed(() => userStore.role === 'READER')
@@ -29,7 +32,13 @@ const activeMenu = computed(() => {
   return route.path
 })
 
-const pageTitle = computed(() => route.meta.title || 'Library')
+const pageTitle = computed(() =>
+  route.meta.title ? t(route.meta.title) : t('common.brandName')
+)
+
+const roleLabel = computed(() =>
+  userStore.role ? t(`common.roles.${userStore.role}`) : ''
+)
 
 onMounted(async () => {
   if (!userStore.token) return
@@ -43,7 +52,7 @@ onMounted(async () => {
 function handleCommand(command) {
   if (command === 'logout') {
     userStore.logout()
-    ElMessage.success('Signed out')
+    ElMessage.success(t('layout.signedOut'))
     router.push({ name: 'login' })
     return
   }
@@ -59,8 +68,8 @@ function handleCommand(command) {
       <router-link to="/" class="brand">
         <span class="brand-mark">L</span>
         <span>
-          <strong class="brand-name">The Library</strong>
-          <span class="brand-sub">Management system</span>
+          <strong class="brand-name">{{ t('common.brandName') }}</strong>
+          <span class="brand-sub">{{ t('common.brandSub') }}</span>
         </span>
       </router-link>
 
@@ -75,79 +84,88 @@ function handleCommand(command) {
         <template v-if="isStaff">
           <el-menu-item index="/dashboard">
             <el-icon><DataAnalysis /></el-icon>
-            <span>Dashboard</span>
+            <span>{{ t('layout.menu.dashboard') }}</span>
           </el-menu-item>
           <el-menu-item index="/books">
             <el-icon><Reading /></el-icon>
-            <span>Catalogue</span>
+            <span>{{ t('layout.menu.catalogue') }}</span>
           </el-menu-item>
           <el-menu-item index="/circulation">
             <el-icon><Refresh /></el-icon>
-            <span>Circulation desk</span>
+            <span>{{ t('layout.menu.circulation') }}</span>
           </el-menu-item>
           <el-menu-item index="/overdue">
             <el-icon><Clock /></el-icon>
-            <span>Overdue loans</span>
+            <span>{{ t('layout.menu.overdue') }}</span>
           </el-menu-item>
           <el-menu-item index="/readers">
             <el-icon><User /></el-icon>
-            <span>Readers</span>
+            <span>{{ t('layout.menu.readers') }}</span>
           </el-menu-item>
           <el-menu-item index="/fines">
             <el-icon><Money /></el-icon>
-            <span>Fines</span>
+            <span>{{ t('layout.menu.fines') }}</span>
           </el-menu-item>
         </template>
 
         <template v-else>
           <el-menu-item index="/books">
             <el-icon><Reading /></el-icon>
-            <span>Catalogue</span>
+            <span>{{ t('layout.menu.catalogue') }}</span>
           </el-menu-item>
           <el-menu-item index="/my-borrows">
             <el-icon><Tickets /></el-icon>
-            <span>My borrows</span>
+            <span>{{ t('layout.menu.myBorrows') }}</span>
           </el-menu-item>
           <el-menu-item index="/my-fines">
             <el-icon><Money /></el-icon>
-            <span>My fines</span>
+            <span>{{ t('layout.menu.myFines') }}</span>
           </el-menu-item>
           <el-menu-item index="/profile">
             <el-icon><Avatar /></el-icon>
-            <span>My profile</span>
+            <span>{{ t('layout.menu.myProfile') }}</span>
           </el-menu-item>
         </template>
       </el-menu>
 
       <div class="aside-foot">
         <span class="dot" />
-        API connected · {{ isStaff ? 'Staff' : 'Reader' }} access
+        {{ t('layout.apiConnected', { role: roleLabel }) }}
       </div>
     </el-aside>
 
     <el-container class="app-body">
       <el-header class="app-header">
         <div class="header-title">
-          <span class="header-eyebrow">{{ isStaff ? 'Staff workspace' : 'Reader portal' }}</span>
+          <span class="header-eyebrow">
+            {{ isStaff ? t('layout.staffWorkspace') : t('layout.readerPortal') }}
+          </span>
           <strong>{{ pageTitle }}</strong>
         </div>
 
-        <el-dropdown trigger="click" @command="handleCommand">
-          <span class="user-chip">
-            <el-avatar :size="30" class="user-avatar">{{ initials(userStore.displayName) }}</el-avatar>
-            <span class="user-meta">
-              <span class="user-name">{{ userStore.displayName }}</span>
-              <span class="user-role">{{ userStore.role }}</span>
+        <div class="header-actions">
+          <LocaleSwitch />
+          <el-dropdown trigger="click" @command="handleCommand">
+            <span class="user-chip">
+              <el-avatar :size="30" class="user-avatar">{{ initials(userStore.displayName) }}</el-avatar>
+              <span class="user-meta">
+                <span class="user-name">{{ userStore.displayName }}</span>
+                <span class="user-role">{{ roleLabel }}</span>
+              </span>
+              <el-icon class="chevron"><SwitchButton /></el-icon>
             </span>
-            <el-icon class="chevron"><SwitchButton /></el-icon>
-          </span>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item v-if="isReader" command="profile">My profile</el-dropdown-item>
-              <el-dropdown-item command="logout" divided>Sign out</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item v-if="isReader" command="profile">
+                  {{ t('layout.myProfile') }}
+                </el-dropdown-item>
+                <el-dropdown-item command="logout" divided>
+                  {{ t('layout.signOut') }}
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
       </el-header>
 
       <el-main class="app-main">
@@ -277,6 +295,12 @@ function handleCommand(command) {
 .header-title strong {
   font-size: 17px;
   font-weight: 600;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .user-chip {

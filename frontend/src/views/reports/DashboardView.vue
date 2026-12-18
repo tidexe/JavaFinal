@@ -1,5 +1,6 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts/core'
 import { BarChart, LineChart, PieChart } from 'echarts/charts'
 import {
@@ -24,6 +25,7 @@ echarts.use([
   CanvasRenderer,
 ])
 
+const { t, locale } = useI18n()
 const loading = ref(false)
 const summary = ref(null)
 const range = ref([daysAgoString(29), todayString()])
@@ -36,11 +38,11 @@ let trendChart = null
 let categoryChart = null
 let topBooksChart = null
 
-const shortcuts = [
-  { text: 'Last 7 days', value: () => dateRange(6) },
-  { text: 'Last 30 days', value: () => dateRange(29) },
-  { text: 'Last 90 days', value: () => dateRange(89) },
-]
+const shortcuts = computed(() => [
+  { text: t('dashboard.shortcuts.last7'), value: () => dateRange(6) },
+  { text: t('dashboard.shortcuts.last30'), value: () => dateRange(29) },
+  { text: t('dashboard.shortcuts.last90'), value: () => dateRange(89) },
+])
 
 function dateRange(days) {
   const end = new Date()
@@ -81,7 +83,13 @@ function renderTrend(points) {
     {
       color: ['#2f5d50', '#c9a35c'],
       tooltip: { trigger: 'axis' },
-      legend: { data: ['Borrowed', 'Returned'], right: 0, top: 0, itemWidth: 12, itemHeight: 8 },
+      legend: {
+        data: [t('dashboard.charts.borrowed'), t('dashboard.charts.returned')],
+        right: 0,
+        top: 0,
+        itemWidth: 12,
+        itemHeight: 8,
+      },
       grid: { left: 12, right: 18, top: 38, bottom: 8, containLabel: true },
       xAxis: {
         type: 'category',
@@ -99,7 +107,7 @@ function renderTrend(points) {
       },
       series: [
         {
-          name: 'Borrowed',
+          name: t('dashboard.charts.borrowed'),
           type: 'line',
           smooth: true,
           symbol: 'none',
@@ -107,7 +115,7 @@ function renderTrend(points) {
           data: points.map((point) => point.borrowCount),
         },
         {
-          name: 'Returned',
+          name: t('dashboard.charts.returned'),
           type: 'line',
           smooth: true,
           symbol: 'none',
@@ -126,7 +134,7 @@ function renderCategory(items) {
   categoryChart.setOption(
     {
       color: ['#2f5d50', '#5a8178', '#8fada6', '#c9a35c', '#d9bf86', '#8c9f99', '#b7c8c2', '#e0e8e4'],
-      tooltip: { trigger: 'item', formatter: '{b}: {c} titles ({d}%)' },
+      tooltip: { trigger: 'item', formatter: t('dashboard.charts.categoryTooltip') },
       legend: {
         orient: 'vertical',
         right: 4,
@@ -137,7 +145,7 @@ function renderCategory(items) {
       },
       series: [
         {
-          name: 'Titles',
+          name: t('dashboard.charts.titlesSeries'),
           type: 'pie',
           radius: ['45%', '70%'],
           center: ['38%', '50%'],
@@ -184,7 +192,7 @@ function renderTopBooks(items) {
       },
       series: [
         {
-          name: 'Loans',
+          name: t('dashboard.charts.loansSeries'),
           type: 'bar',
           barWidth: 14,
           itemStyle: { color: '#2f5d50', borderRadius: [0, 4, 4, 0] },
@@ -208,6 +216,10 @@ onMounted(() => {
   window.addEventListener('resize', resizeCharts)
 })
 
+watch(locale, () => {
+  if (summary.value) renderCharts()
+})
+
 onBeforeUnmount(() => {
   window.removeEventListener('resize', resizeCharts)
   trendChart?.dispose()
@@ -220,65 +232,65 @@ onBeforeUnmount(() => {
   <div class="page">
     <header class="page-header">
       <div>
-        <h1>Dashboard</h1>
-        <p>Library activity, stock and overdue exposure at a glance.</p>
+        <h1>{{ t('dashboard.title') }}</h1>
+        <p>{{ t('dashboard.subtitle') }}</p>
       </div>
       <div class="range-controls">
         <el-date-picker
           v-model="range"
           type="daterange"
           value-format="YYYY-MM-DD"
-          start-placeholder="From"
-          end-placeholder="To"
+          :start-placeholder="t('dashboard.from')"
+          :end-placeholder="t('dashboard.to')"
           :shortcuts="shortcuts"
           unlink-panels
           @change="loadSummary"
         />
-        <el-button :loading="loading" @click="loadSummary">Refresh</el-button>
+        <el-button :loading="loading" @click="loadSummary">{{ t('dashboard.refresh') }}</el-button>
       </div>
     </header>
 
     <div v-if="summary" class="stat-grid">
       <el-card shadow="never" class="section-card stat">
         <div class="stat-body">
-          <span class="stat-label">Titles</span>
+          <span class="stat-label">{{ t('dashboard.stats.titles') }}</span>
           <strong class="stat-value">{{ summary.totalBooks }}</strong>
-          <span class="stat-hint">in the catalogue</span>
+          <span class="stat-hint">{{ t('dashboard.stats.titlesHint') }}</span>
         </div>
       </el-card>
       <el-card shadow="never" class="section-card stat">
         <div class="stat-body">
-          <span class="stat-label">Copies on shelf</span>
+          <span class="stat-label">{{ t('dashboard.stats.copiesOnShelf') }}</span>
           <strong class="stat-value">{{ summary.totalAvailable }}</strong>
-          <span class="stat-hint">available to lend</span>
+          <span class="stat-hint">{{ t('dashboard.stats.copiesOnShelfHint') }}</span>
         </div>
       </el-card>
       <el-card shadow="never" class="section-card stat">
         <div class="stat-body">
-          <span class="stat-label">Readers</span>
+          <span class="stat-label">{{ t('dashboard.stats.readers') }}</span>
           <strong class="stat-value">{{ summary.totalReaders }}</strong>
-          <span class="stat-hint">registered members</span>
+          <span class="stat-hint">{{ t('dashboard.stats.readersHint') }}</span>
         </div>
       </el-card>
       <el-card shadow="never" class="section-card stat">
         <div class="stat-body">
-          <span class="stat-label">Active loans</span>
+          <span class="stat-label">{{ t('dashboard.stats.activeLoans') }}</span>
           <strong class="stat-value">{{ summary.activeBorrows }}</strong>
-          <span class="stat-hint">checked out now</span>
+          <span class="stat-hint">{{ t('dashboard.stats.activeLoansHint') }}</span>
         </div>
       </el-card>
       <el-card shadow="never" class="section-card stat danger">
         <div class="stat-body">
-          <span class="stat-label">Overdue</span>
+          <span class="stat-label">{{ t('dashboard.stats.overdue') }}</span>
           <strong class="stat-value">{{ summary.overdueBorrows }}</strong>
-          <span class="stat-hint">loans past due</span>
+          <span class="stat-hint">{{ t('dashboard.stats.overdueHint') }}</span>
         </div>
       </el-card>
       <el-card shadow="never" class="section-card stat">
         <div class="stat-body">
-          <span class="stat-label">Unpaid fines</span>
+          <span class="stat-label">{{ t('dashboard.stats.unpaidFines') }}</span>
           <strong class="stat-value">¥{{ formatMoney(summary.unpaidFineTotal) }}</strong>
-          <span class="stat-hint">outstanding charges</span>
+          <span class="stat-hint">{{ t('dashboard.stats.unpaidFinesHint') }}</span>
         </div>
       </el-card>
     </div>
@@ -288,8 +300,8 @@ onBeforeUnmount(() => {
     <el-card shadow="never" class="section-card chart-card">
       <template #header>
         <div class="chart-head">
-          <strong>Borrow vs return</strong>
-          <span class="muted">Daily loans in the selected range</span>
+          <strong>{{ t('dashboard.charts.borrowVsReturn') }}</strong>
+          <span class="muted">{{ t('dashboard.charts.borrowVsReturnHint') }}</span>
         </div>
       </template>
       <div ref="trendRef" class="chart chart-trend" />
@@ -299,28 +311,28 @@ onBeforeUnmount(() => {
       <el-card shadow="never" class="section-card chart-card">
         <template #header>
           <div class="chart-head">
-            <strong>Catalogue by category</strong>
-            <span class="muted">Titles per category</span>
+            <strong>{{ t('dashboard.charts.catalogueByCategory') }}</strong>
+            <span class="muted">{{ t('dashboard.charts.catalogueByCategoryHint') }}</span>
           </div>
         </template>
         <div v-if="summary && summary.categoryDistribution.length" ref="categoryRef" class="chart chart-square" />
-        <el-empty v-else description="No categories yet" :image-size="80" />
+        <el-empty v-else :description="t('dashboard.emptyCategories')" :image-size="80" />
       </el-card>
 
       <el-card shadow="never" class="section-card chart-card">
         <template #header>
           <div class="chart-head">
-            <strong>Most borrowed</strong>
-            <span class="muted">Top titles in the selected range</span>
+            <strong>{{ t('dashboard.charts.mostBorrowed') }}</strong>
+            <span class="muted">{{ t('dashboard.charts.mostBorrowedHint') }}</span>
           </div>
         </template>
         <div v-if="summary && summary.topBooks.length" ref="topBooksRef" class="chart chart-square" />
-        <el-empty v-else description="No loans in this range" :image-size="80" />
+        <el-empty v-else :description="t('dashboard.emptyLoans')" :image-size="80" />
       </el-card>
     </div>
 
     <p class="muted footnote">
-      Press <strong>Refresh</strong> after the nightly overdue scan to update fines and flags.
+      {{ t('dashboard.footnoteBefore') }}<strong>{{ t('dashboard.refresh') }}</strong>{{ t('dashboard.footnoteAfter') }}
     </p>
   </div>
 </template>

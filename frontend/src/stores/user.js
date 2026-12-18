@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 
 import { getMe, login as loginApi } from '@/api/auth'
+import i18n from '@/i18n'
 import { clearAuth, getStoredUser, getToken, setAuth, setStoredUser } from '@/utils/auth'
 
 export const useUserStore = defineStore('user', {
@@ -15,7 +16,8 @@ export const useUserStore = defineStore('user', {
     isAuthenticated: (state) => Boolean(state.token && state.user),
     isStaff: (state) => ['LIBRARIAN', 'ADMIN'].includes(state.user?.role),
     isAdmin: (state) => state.user?.role === 'ADMIN',
-    displayName: (state) => state.reader?.name || state.user?.username || 'Guest',
+    displayName: (state) =>
+      state.reader?.name || state.user?.username || i18n.global.t('common.guest'),
     homeRoute: (state) =>
       ['LIBRARIAN', 'ADMIN'].includes(state.user?.role) ? '/dashboard' : '/books',
   },

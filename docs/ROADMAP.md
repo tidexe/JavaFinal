@@ -278,6 +278,9 @@ Estimated total: **8 weeks** (adjustable to team size; assume 1–2 developers).
 
 ## 9. Future Roadmap (v2 candidates)
 
+> **Superseded:** the forward plan now lives in [`ROADMAP_V2.md`](ROADMAP_V2.md) (Phases 5–12,
+> derived from a code audit on 2026-12-18). The list below is the original v1 brainstorm.
+
 - Book reservation and waiting queue
 - Email / SMS due-date and overdue notifications
 - Fine payment integration

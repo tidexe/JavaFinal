@@ -162,7 +162,7 @@ try {
   await page.waitForURL(/\/my-borrows$/)
   await page.waitForSelector('.records-table .el-table__row')
   assert.match(await page.locator('.records-table .el-table__row').first().innerText(), /Clean Code/)
-  assert.match(await page.locator('.records-table .el-table__row').first().innerText(), /RETURNED/)
+  assert.match(await page.locator('.records-table .el-table__row').first().innerText(), /Returned/)
 
   await menu('My profile')
   await page.waitForURL(/\/profile$/)

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 
 import { createBook, updateBook } from '@/api/book'
@@ -11,6 +12,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue', 'saved'])
+const { t } = useI18n()
 
 const formRef = ref()
 const saving = ref(false)
@@ -30,13 +32,27 @@ const form = reactive({
   status: 1,
 })
 
-const rules = {
-  isbn: [{ required: true, message: 'ISBN is required', trigger: 'blur' }],
-  title: [{ required: true, message: 'Title is required', trigger: 'blur' }],
-  author: [{ required: true, message: 'Author is required', trigger: 'blur' }],
-  categoryId: [{ required: true, message: 'Category is required', trigger: 'change' }],
-  totalStock: [{ required: true, message: 'Total stock is required', trigger: 'change' }],
-}
+const rules = computed(() => ({
+  isbn: [
+    { required: true, message: t('books.form.validation.isbnRequired'), trigger: 'blur' },
+  ],
+  title: [
+    { required: true, message: t('books.form.validation.titleRequired'), trigger: 'blur' },
+  ],
+  author: [
+    { required: true, message: t('books.form.validation.authorRequired'), trigger: 'blur' },
+  ],
+  categoryId: [
+    { required: true, message: t('books.form.validation.categoryRequired'), trigger: 'change' },
+  ],
+  totalStock: [
+    {
+      required: true,
+      message: t('books.form.validation.totalStockRequired'),
+      trigger: 'change',
+    },
+  ],
+}))
 
 watch(
   () => props.modelValue,
@@ -75,10 +91,10 @@ async function submit() {
     }
     if (isEdit.value) {
       await updateBook(props.book.id, payload)
-      ElMessage.success('Book updated')
+      ElMessage.success(t('books.form.updated'))
     } else {
       await createBook(payload)
-      ElMessage.success('Book added to the catalogue')
+      ElMessage.success(t('books.form.created'))
     }
     emit('saved')
     close()
@@ -93,29 +109,29 @@ async function submit() {
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="isEdit ? 'Edit book' : 'Add book'"
+    :title="isEdit ? t('books.form.editTitle') : t('books.form.createTitle')"
     width="660px"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-      <el-form-item label="ISBN" prop="isbn">
+      <el-form-item :label="t('books.form.isbn')" prop="isbn">
         <el-input v-model="form.isbn" maxlength="20" placeholder="978-7-111-12345-6" />
       </el-form-item>
-      <el-form-item label="Title" prop="title">
+      <el-form-item :label="t('books.form.title')" prop="title">
         <el-input v-model="form.title" maxlength="200" placeholder="Clean Code" />
       </el-form-item>
-      <el-form-item label="Author" prop="author">
+      <el-form-item :label="t('books.form.author')" prop="author">
         <el-input v-model="form.author" maxlength="100" placeholder="Robert C. Martin" />
       </el-form-item>
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="Publisher">
+          <el-form-item :label="t('books.form.publisher')">
             <el-input v-model="form.publisher" maxlength="100" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="Publish date">
+          <el-form-item :label="t('books.form.publishDate')">
             <el-date-picker
               v-model="form.publishDate"
               type="date"
@@ -129,7 +145,7 @@ async function submit() {
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="Category" prop="categoryId">
+          <el-form-item :label="t('books.form.category')" prop="categoryId">
             <el-tree-select
               v-model="form.categoryId"
               :data="categories"
@@ -137,21 +153,21 @@ async function submit() {
               node-key="id"
               check-strictly
               default-expand-all
-              placeholder="Select category"
+              :placeholder="t('books.form.selectCategory')"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="6">
-          <el-form-item label="Total stock" prop="totalStock">
+          <el-form-item :label="t('books.form.totalStock')" prop="totalStock">
             <el-input-number v-model="form.totalStock" :min="0" :max="9999" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="6">
-          <el-form-item label="Status">
+          <el-form-item :label="t('books.form.status')">
             <el-select v-model="form.status">
-              <el-option label="On shelf" :value="1" />
-              <el-option label="Off shelf" :value="0" />
+              <el-option :label="t('common.shelfStatus.on')" :value="1" />
+              <el-option :label="t('common.shelfStatus.off')" :value="0" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -159,26 +175,26 @@ async function submit() {
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="Cover URL">
+          <el-form-item :label="t('books.form.coverUrl')">
             <el-input v-model="form.coverUrl" maxlength="255" placeholder="/covers/101.jpg" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="Shelf location">
+          <el-form-item :label="t('books.form.shelfLocation')">
             <el-input v-model="form.location" maxlength="50" placeholder="A2-03-11" />
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="Description">
+      <el-form-item :label="t('books.form.description')">
         <el-input v-model="form.description" type="textarea" :rows="3" />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="close">Cancel</el-button>
+      <el-button @click="close">{{ t('common.actions.cancel') }}</el-button>
       <el-button type="primary" :loading="saving" @click="submit">
-        {{ isEdit ? 'Save changes' : 'Create book' }}
+        {{ isEdit ? t('books.form.submitEdit') : t('books.form.submitCreate') }}
       </el-button>
     </template>
   </el-dialog>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -10,6 +11,7 @@ import { getReader, searchReaders } from '@/api/reader'
 import { formatDateTime, formatMoney } from '@/utils/format'
 
 const route = useRoute()
+const { t } = useI18n()
 
 const tab = ref('new')
 
@@ -52,7 +54,10 @@ const canCreate = computed(() => {
 const quotaText = computed(() => {
   if (!selectedReader.value) return ''
   const reader = selectedReader.value
-  return `${reader.borrowingCount} of ${reader.maxBorrow} loans in use`
+  return t('circulation.reader.quotaText', {
+    used: reader.borrowingCount,
+    max: reader.maxBorrow,
+  })
 })
 
 async function searchReader() {
@@ -124,7 +129,9 @@ async function submitLoan() {
       bookId: selectedBook.value.id,
       loanDays: Number(loanDays.value),
     })
-    ElMessage.success(`Loan created — due ${formatDateTime(record.dueDate)}`)
+    ElMessage.success(
+      t('circulation.loan.created', { date: formatDateTime(record.dueDate) })
+    )
     selectedBook.value = null
     if (selectedReader.value) {
       selectedReader.value = await getReader(selectedReader.value.id)
@@ -148,12 +155,12 @@ async function handleReturn(row) {
   let remark
   try {
     const result = await ElMessageBox.prompt(
-      `Return “${row.bookTitle}” for ${row.readerName}. Add an optional condition note.`,
-      'Return book',
+      t('circulation.returnDialog.prompt', { title: row.bookTitle, name: row.readerName }),
+      t('circulation.returnDialog.title'),
       {
-        confirmButtonText: 'Return',
-        cancelButtonText: 'Cancel',
-        inputPlaceholder: 'Returned in good condition',
+        confirmButtonText: t('circulation.returnDialog.confirm'),
+        cancelButtonText: t('common.actions.cancel'),
+        inputPlaceholder: t('circulation.returnDialog.inputPlaceholder'),
       }
     )
     remark = result.value || ''
@@ -165,10 +172,13 @@ async function handleReturn(row) {
     const updated = await returnBorrow(row.id, { remark: remark || null })
     if (Number(updated.fineAmount) > 0) {
       ElMessage.warning(
-        `Returned “${row.bookTitle}”. Overdue fine: ¥${formatMoney(updated.fineAmount)}`
+        t('circulation.returnDialog.successWithFine', {
+          title: row.bookTitle,
+          amount: formatMoney(updated.fineAmount),
+        })
       )
     } else {
-      ElMessage.success(`Returned “${row.bookTitle}”`)
+      ElMessage.success(t('circulation.returnDialog.success', { title: row.bookTitle }))
     }
     await refreshAfterAction()
   } catch {
@@ -179,16 +189,22 @@ async function handleReturn(row) {
 async function handleRenew(row) {
   try {
     await ElMessageBox.confirm(
-      `Extend the loan of “${row.bookTitle}” by one loan period?`,
-      'Renew loan',
-      { type: 'info', confirmButtonText: 'Renew', cancelButtonText: 'Cancel' }
+      t('circulation.renewDialog.prompt', { title: row.bookTitle }),
+      t('circulation.renewDialog.title'),
+      {
+        type: 'info',
+        confirmButtonText: t('circulation.renewDialog.confirm'),
+        cancelButtonText: t('common.actions.cancel'),
+      }
     )
   } catch {
     return
   }
   try {
     const updated = await renewBorrow(row.id)
-    ElMessage.success(`Renewed — new due date ${formatDateTime(updated.dueDate)}`)
+    ElMessage.success(
+      t('circulation.renewDialog.success', { date: formatDateTime(updated.dueDate) })
+    )
     await refreshAfterAction()
   } catch {
     // Error toast already shown.
@@ -240,21 +256,21 @@ onMounted(() => {
   <div class="page">
     <header class="page-header">
       <div>
-        <h1>Circulation desk</h1>
-        <p>Check books in and out, renew loans and keep the desk moving.</p>
+        <h1>{{ t('circulation.title') }}</h1>
+        <p>{{ t('circulation.subtitle') }}</p>
       </div>
     </header>
 
     <el-tabs v-model="tab" class="desk-tabs">
-      <el-tab-pane label="New loan" name="new">
+      <el-tab-pane :label="t('circulation.tabs.newLoan')" name="new">
         <div class="desk-grid">
           <el-card shadow="never" class="section-card desk-card">
             <template #header>
               <div class="card-heading">
                 <span class="step">1</span>
                 <div>
-                  <strong>Reader</strong>
-                  <p class="muted">Search by name, card number, phone or email.</p>
+                  <strong>{{ t('circulation.reader.title') }}</strong>
+                  <p class="muted">{{ t('circulation.reader.hint') }}</p>
                 </div>
               </div>
             </template>
@@ -263,17 +279,17 @@ onMounted(() => {
               <div class="picker-search">
                 <el-input
                   v-model="readerKeyword"
-                  placeholder="e.g. R202600001 or Zhang San"
+                  :placeholder="t('circulation.reader.placeholder')"
                   clearable
                   @keyup.enter="searchReader"
                 />
                 <el-button type="primary" :loading="readerLoading" @click="searchReader">
-                  Find
+                  {{ t('common.actions.find') }}
                 </el-button>
               </div>
 
               <div v-if="readerSearched && !readerResults.length && !readerLoading" class="picker-empty">
-                No matching readers.
+                {{ t('circulation.reader.noMatches') }}
               </div>
 
               <ul v-if="readerResults.length" class="result-list">
@@ -281,13 +297,15 @@ onMounted(() => {
                   <div class="result-main">
                     <strong>{{ reader.name }}</strong>
                     <span class="muted">{{ reader.cardNo }}</span>
-                    <span class="muted">{{ reader.borrowingCount }} / {{ reader.maxBorrow }} loans</span>
+                    <span class="muted">
+                      {{ t('circulation.reader.loans', { count: reader.borrowingCount, max: reader.maxBorrow }) }}
+                    </span>
                   </div>
                   <el-tag :type="reader.status === 1 ? 'success' : 'info'" size="small">
-                    {{ reader.status === 1 ? 'Active' : 'Disabled' }}
+                    {{ reader.status === 1 ? t('common.readerStatus.active') : t('common.readerStatus.disabled') }}
                   </el-tag>
                   <el-button size="small" type="primary" plain @click="selectReader(reader)">
-                    Select
+                    {{ t('common.actions.select') }}
                   </el-button>
                 </li>
               </ul>
@@ -300,29 +318,31 @@ onMounted(() => {
                   <p class="muted">{{ selectedReader.cardNo }}</p>
                 </div>
                 <el-tag :type="selectedReader.status === 1 ? 'success' : 'info'">
-                  {{ selectedReader.status === 1 ? 'Active' : 'Disabled' }}
+                  {{ selectedReader.status === 1 ? t('common.readerStatus.active') : t('common.readerStatus.disabled') }}
                 </el-tag>
               </div>
               <dl class="entity-meta">
-                <div><dt>Email</dt><dd>{{ selectedReader.email || '—' }}</dd></div>
-                <div><dt>Phone</dt><dd>{{ selectedReader.phone || '—' }}</dd></div>
-                <div><dt>Quota</dt><dd>{{ quotaText }}</dd></div>
+                <div><dt>{{ t('circulation.reader.email') }}</dt><dd>{{ selectedReader.email || '—' }}</dd></div>
+                <div><dt>{{ t('circulation.reader.phone') }}</dt><dd>{{ selectedReader.phone || '—' }}</dd></div>
+                <div><dt>{{ t('circulation.reader.quota') }}</dt><dd>{{ quotaText }}</dd></div>
               </dl>
               <el-alert
                 v-if="selectedReader.status !== 1"
                 type="warning"
                 :closable="false"
                 show-icon
-                title="This reader account is disabled — loans are blocked."
+                :title="t('circulation.reader.disabledAlert')"
               />
               <el-alert
                 v-else-if="selectedReader.borrowingCount >= selectedReader.maxBorrow"
                 type="warning"
                 :closable="false"
                 show-icon
-                title="Borrow quota reached — return a loan before lending another."
+                :title="t('circulation.reader.quotaAlert')"
               />
-              <el-button link type="primary" @click="clearReader">Change reader</el-button>
+              <el-button link type="primary" @click="clearReader">
+                {{ t('circulation.reader.change') }}
+              </el-button>
             </div>
           </el-card>
 
@@ -331,8 +351,8 @@ onMounted(() => {
               <div class="card-heading">
                 <span class="step">2</span>
                 <div>
-                  <strong>Book</strong>
-                  <p class="muted">Only copies currently on the shelf are suggested.</p>
+                  <strong>{{ t('circulation.book.title') }}</strong>
+                  <p class="muted">{{ t('circulation.book.hint') }}</p>
                 </div>
               </div>
             </template>
@@ -341,15 +361,17 @@ onMounted(() => {
               <div class="picker-search">
                 <el-input
                   v-model="bookKeyword"
-                  placeholder="Title, author or ISBN"
+                  :placeholder="t('circulation.book.placeholder')"
                   clearable
                   @keyup.enter="searchBook"
                 />
-                <el-button type="primary" :loading="bookLoading" @click="searchBook">Find</el-button>
+                <el-button type="primary" :loading="bookLoading" @click="searchBook">
+                  {{ t('common.actions.find') }}
+                </el-button>
               </div>
 
               <div v-if="bookSearched && !bookResults.length && !bookLoading" class="picker-empty">
-                No available copies match that search.
+                {{ t('circulation.book.noMatches') }}
               </div>
 
               <ul v-if="bookResults.length" class="result-list">
@@ -362,7 +384,7 @@ onMounted(() => {
                   <div class="result-side">
                     <span class="stock">{{ book.availableStock }} / {{ book.totalStock }}</span>
                     <el-button size="small" type="primary" plain @click="selectBook(book)">
-                      Select
+                      {{ t('common.actions.select') }}
                     </el-button>
                   </div>
                 </li>
@@ -376,15 +398,22 @@ onMounted(() => {
                   <p class="muted">{{ selectedBook.author }} · {{ selectedBook.isbn }}</p>
                 </div>
                 <el-tag :type="selectedBook.availableStock > 0 ? 'success' : 'danger'">
-                  {{ selectedBook.availableStock }} available
+                  {{ t('circulation.book.available', { count: selectedBook.availableStock }) }}
                 </el-tag>
               </div>
               <dl class="entity-meta">
-                <div><dt>Shelf</dt><dd>{{ selectedBook.location || '—' }}</dd></div>
-                <div><dt>Category</dt><dd>{{ selectedBook.categoryName || '—' }}</dd></div>
-                <div><dt>Stock</dt><dd>{{ selectedBook.availableStock }} of {{ selectedBook.totalStock }}</dd></div>
+                <div><dt>{{ t('circulation.book.shelf') }}</dt><dd>{{ selectedBook.location || '—' }}</dd></div>
+                <div><dt>{{ t('circulation.book.category') }}</dt><dd>{{ selectedBook.categoryName || '—' }}</dd></div>
+                <div>
+                  <dt>{{ t('circulation.book.stock') }}</dt>
+                  <dd>
+                    {{ t('circulation.book.stockValue', { available: selectedBook.availableStock, total: selectedBook.totalStock }) }}
+                  </dd>
+                </div>
               </dl>
-              <el-button link type="primary" @click="clearBook">Change book</el-button>
+              <el-button link type="primary" @click="clearBook">
+                {{ t('circulation.book.change') }}
+              </el-button>
             </div>
           </el-card>
         </div>
@@ -392,9 +421,9 @@ onMounted(() => {
         <el-card shadow="never" class="section-card loan-action">
           <div class="loan-row">
             <div class="loan-fields">
-              <span class="muted">Loan period</span>
+              <span class="muted">{{ t('circulation.loan.period') }}</span>
               <el-input-number v-model="loanDays" :min="1" :max="365" />
-              <span class="muted">days</span>
+              <span class="muted">{{ t('circulation.loan.days') }}</span>
             </div>
             <el-button
               type="primary"
@@ -403,18 +432,18 @@ onMounted(() => {
               :loading="submitting"
               @click="submitLoan"
             >
-              Create loan
+              {{ t('circulation.loan.create') }}
             </el-button>
           </div>
           <p v-if="!canCreate" class="form-hint">
-            Select an active reader and an available copy to continue.
+            {{ t('circulation.loan.hint') }}
           </p>
         </el-card>
 
         <el-card v-if="selectedReader" shadow="never" class="section-card">
           <template #header>
             <div class="card-heading">
-              <strong>Loans currently held by {{ selectedReader.name }}</strong>
+              <strong>{{ t('circulation.loan.heldBy', { name: selectedReader.name }) }}</strong>
               <el-tag size="small" type="info">{{ selectedReader.activeBorrows.length }}</el-tag>
             </div>
           </template>
@@ -429,24 +458,30 @@ onMounted(() => {
         </el-card>
       </el-tab-pane>
 
-      <el-tab-pane label="Loan records" name="records">
+      <el-tab-pane :label="t('circulation.tabs.records')" name="records">
         <el-card shadow="never" class="section-card">
           <div class="filter-bar">
             <el-input
               v-model="recordFilters.keyword"
-              placeholder="Reader, card number or book title"
+              :placeholder="t('circulation.records.keywordPlaceholder')"
               clearable
               @keyup.enter="applyRecordFilters"
               @clear="applyRecordFilters"
             />
-            <el-select v-model="recordFilters.status" placeholder="Status" clearable>
-              <el-option label="Borrowed" value="BORROWED" />
-              <el-option label="Overdue" value="OVERDUE" />
-              <el-option label="Returned" value="RETURNED" />
+            <el-select
+              v-model="recordFilters.status"
+              :placeholder="t('circulation.records.statusPlaceholder')"
+              clearable
+            >
+              <el-option :label="t('common.status.BORROWED')" value="BORROWED" />
+              <el-option :label="t('common.status.OVERDUE')" value="OVERDUE" />
+              <el-option :label="t('common.status.RETURNED')" value="RETURNED" />
             </el-select>
-            <el-button type="primary" plain @click="applyRecordFilters">Search</el-button>
+            <el-button type="primary" plain @click="applyRecordFilters">
+              {{ t('common.actions.search') }}
+            </el-button>
             <el-button @click="recordFilters.keyword = ''; recordFilters.status = ''; applyRecordFilters()">
-              Reset
+              {{ t('common.actions.reset') }}
             </el-button>
           </div>
         </el-card>
@@ -461,7 +496,9 @@ onMounted(() => {
             @renew="handleRenew"
           />
           <div class="table-footer">
-            <span class="summary">{{ recordsTotal }} record{{ recordsTotal === 1 ? '' : 's' }}</span>
+            <span class="summary">
+              {{ t('common.counts.records', { count: recordsTotal }, recordsTotal) }}
+            </span>
             <el-pagination
               v-model:current-page="recordFilters.page"
               v-model:page-size="recordFilters.size"

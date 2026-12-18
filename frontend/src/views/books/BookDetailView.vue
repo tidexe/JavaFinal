@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -12,6 +13,7 @@ import { formatDate } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
+const { t } = useI18n()
 const userStore = useUserStore()
 
 const canManage = computed(() => userStore.isStaff)
@@ -44,16 +46,20 @@ async function loadCategories() {
 async function removeBook() {
   try {
     await ElMessageBox.confirm(
-      `Delete “${book.value.title}” from the catalogue? This cannot be undone.`,
-      'Delete book',
-      { type: 'warning', confirmButtonText: 'Delete', cancelButtonText: 'Cancel' }
+      t('books.list.deleteConfirm', { title: book.value.title }),
+      t('books.list.deleteTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('common.actions.delete'),
+        cancelButtonText: t('common.actions.cancel'),
+      }
     )
   } catch {
     return
   }
   try {
     await deleteBook(book.value.id)
-    ElMessage.success('Book deleted')
+    ElMessage.success(t('books.list.deleted'))
     router.push({ name: 'books' })
   } catch {
     // Conflict (borrow history exists) is explained by the API message.
@@ -75,17 +81,19 @@ onMounted(() => {
     <header class="page-header">
       <div>
         <el-button link type="primary" @click="router.push({ name: 'books' })">
-          ← Back to catalogue
+          {{ t('books.detail.back') }}
         </el-button>
-        <h1 class="detail-title">{{ book?.title || 'Book detail' }}</h1>
+        <h1 class="detail-title">{{ book?.title || t('books.detail.titleFallback') }}</h1>
         <p v-if="book">{{ book.author }}</p>
       </div>
       <div v-if="book" class="header-actions">
         <el-button v-if="canManage && book.status === 1 && book.availableStock > 0" type="primary" @click="lendBook">
-          Lend this book
+          {{ t('books.detail.lendThisBook') }}
         </el-button>
-        <el-button v-if="canManage" @click="formVisible = true">Edit</el-button>
-        <el-button v-if="canDelete" type="danger" plain @click="removeBook">Delete</el-button>
+        <el-button v-if="canManage" @click="formVisible = true">{{ t('common.actions.edit') }}</el-button>
+        <el-button v-if="canDelete" type="danger" plain @click="removeBook">
+          {{ t('common.actions.delete') }}
+        </el-button>
       </div>
     </header>
 
@@ -94,46 +102,46 @@ onMounted(() => {
         <div class="cover-column">
           <BookCover :src="book.coverUrl" :title="book.title" :size="200" :radius="10" />
           <el-tag :type="book.status === 1 ? 'success' : 'info'" class="shelf-tag">
-            {{ book.status === 1 ? 'On shelf' : 'Off shelf' }}
+            {{ book.status === 1 ? t('common.shelfStatus.on') : t('common.shelfStatus.off') }}
           </el-tag>
         </div>
 
         <div class="info-column">
           <dl class="meta-grid">
             <div>
-              <dt>ISBN</dt>
+              <dt>{{ t('books.detail.meta.isbn') }}</dt>
               <dd>{{ book.isbn }}</dd>
             </div>
             <div>
-              <dt>Category</dt>
+              <dt>{{ t('books.detail.meta.category') }}</dt>
               <dd>{{ book.categoryName || '—' }}</dd>
             </div>
             <div>
-              <dt>Publisher</dt>
+              <dt>{{ t('books.detail.meta.publisher') }}</dt>
               <dd>{{ book.publisher || '—' }}</dd>
             </div>
             <div>
-              <dt>Publish date</dt>
+              <dt>{{ t('books.detail.meta.publishDate') }}</dt>
               <dd>{{ formatDate(book.publishDate) }}</dd>
             </div>
             <div>
-              <dt>Shelf location</dt>
+              <dt>{{ t('books.detail.meta.shelfLocation') }}</dt>
               <dd>{{ book.location || '—' }}</dd>
             </div>
             <div>
-              <dt>Stock</dt>
+              <dt>{{ t('books.detail.meta.stock') }}</dt>
               <dd>
                 <strong :class="{ 'stock-empty': book.availableStock === 0 }">
                   {{ book.availableStock }}
                 </strong>
-                of {{ book.totalStock }} available
+                {{ t('books.detail.ofTotalAvailable', { total: book.totalStock }) }}
               </dd>
             </div>
           </dl>
 
           <div class="description">
-            <h3>Description</h3>
-            <p>{{ book.description || 'No description has been recorded for this title yet.' }}</p>
+            <h3>{{ t('books.detail.description') }}</h3>
+            <p>{{ book.description || t('books.detail.noDescription') }}</p>
           </div>
 
           <el-alert
@@ -141,15 +149,17 @@ onMounted(() => {
             type="info"
             :closable="false"
             show-icon
-            title="Borrowing is handled at the circulation desk"
-            description="Ask a librarian to check this copy out for you."
+            :title="t('books.detail.alertTitle')"
+            :description="t('books.detail.alertDescription')"
           />
         </div>
       </div>
     </el-card>
 
-    <el-empty v-else-if="!loading" description="Book not found">
-      <el-button type="primary" @click="router.push({ name: 'books' })">Back to catalogue</el-button>
+    <el-empty v-else-if="!loading" :description="t('books.detail.notFound')">
+      <el-button type="primary" @click="router.push({ name: 'books' })">
+        {{ t('books.detail.backToCatalogue') }}
+      </el-button>
     </el-empty>
 
     <BookFormDialog
