@@ -171,11 +171,17 @@ public class BorrowServiceImpl implements BorrowService {
                         "Borrow record not found: " + id));
 
         UserPrincipal principal = SecurityUtils.requireCurrentUser();
+        Reader reader;
         if (principal.role() == Role.READER) {
-            Reader reader = readerRepository.findByUserId(principal.id()).orElse(null);
+            reader = readerRepository.findByUserId(principal.id()).orElse(null);
             if (reader == null || !reader.getId().equals(record.getReaderId())) {
                 throw new BusinessException(ErrorCode.FORBIDDEN, "Not the owner of this borrow record");
             }
+        } else {
+            reader = readerRepository.findById(record.getReaderId()).orElse(null);
+        }
+        if (reader != null && !Integer.valueOf(1).equals(reader.getStatus())) {
+            throw new BusinessException(ErrorCode.UNPROCESSABLE, "Reader account is disabled");
         }
 
         if (record.getStatus() == BorrowStatus.RETURNED) {

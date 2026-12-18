@@ -23,9 +23,7 @@ import com.library.service.BorrowService;
 import com.library.service.FineService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -45,12 +43,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Integration tests against the MySQL {@code library_test} schema. Exercises the
- * real row locks, which a mocked unit test cannot cover.
+ * Integration tests against a real MySQL schema. Exercises the real row locks,
+ * which a mocked unit test cannot cover.
  */
-@SpringBootTest
-@ActiveProfiles("test")
-class BorrowConcurrencyTest {
+class BorrowConcurrencyIT extends AbstractIntegrationTest {
 
     private static final ZoneId SERVER_ZONE = ZoneId.of("Asia/Shanghai");
 
@@ -85,56 +81,52 @@ class BorrowConcurrencyTest {
         Book book = createBook(tag, categoryId, stock);
         List<SysUser> users = new ArrayList<>();
         List<Reader> readers = new ArrayList<>();
-        try {
-            for (int i = 0; i < threads; i++) {
-                SysUser user = createUser(tag + i);
-                users.add(user);
-                readers.add(createReader(user, tag + i));
-            }
-
-            CountDownLatch ready = new CountDownLatch(threads);
-            CountDownLatch start = new CountDownLatch(1);
-            ExecutorService pool = Executors.newFixedThreadPool(threads);
-            List<Future<Boolean>> futures = new ArrayList<>();
-            try {
-                for (Reader reader : readers) {
-                    Long readerId = reader.getId();
-                    futures.add(pool.submit(() -> {
-                        ready.countDown();
-                        start.await(10, TimeUnit.SECONDS);
-                        try {
-                            borrowService.borrow(new BorrowCreateRequest(readerId, book.getId(), null));
-                            return true;
-                        } catch (BusinessException ex) {
-                            return false;
-                        }
-                    }));
-                }
-                assertTrue(ready.await(10, TimeUnit.SECONDS), "worker threads did not start");
-                start.countDown();
-
-                int successes = 0;
-                for (Future<Boolean> future : futures) {
-                    if (Boolean.TRUE.equals(future.get(30, TimeUnit.SECONDS))) {
-                        successes++;
-                    }
-                }
-                assertEquals(stock, successes, "only as many borrows as copies may succeed");
-            } finally {
-                pool.shutdownNow();
-            }
-
-            Book reloaded = bookRepository.findById(book.getId()).orElseThrow();
-            assertEquals(0, reloaded.getAvailableStock());
-            assertTrue(reloaded.getAvailableStock() >= 0, "available stock must never go negative");
-
-            Integer activeRecords = jdbcTemplate.queryForObject(
-                    "select count(*) from borrow_record where book_id = ? and status in ('BORROWED', 'OVERDUE')",
-                    Integer.class, book.getId());
-            assertEquals(stock, activeRecords);
-        } finally {
-            cleanupBook(book.getId(), readers, users);
+        for (int i = 0; i < threads; i++) {
+            SysUser user = createUser(tag + i);
+            users.add(user);
+            readers.add(createReader(user, tag + i));
         }
+
+        CountDownLatch ready = new CountDownLatch(threads);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        List<Future<Boolean>> futures = new ArrayList<>();
+        try {
+            for (Reader reader : readers) {
+                Long readerId = reader.getId();
+                futures.add(pool.submit(() -> {
+                    ready.countDown();
+                    start.await(10, TimeUnit.SECONDS);
+                    try {
+                        borrowService.borrow(new BorrowCreateRequest(readerId, book.getId(), null));
+                        return true;
+                    } catch (BusinessException ex) {
+                        return false;
+                    }
+                }));
+            }
+            assertTrue(ready.await(10, TimeUnit.SECONDS), "worker threads did not start");
+            start.countDown();
+
+            int successes = 0;
+            for (Future<Boolean> future : futures) {
+                if (Boolean.TRUE.equals(future.get(30, TimeUnit.SECONDS))) {
+                    successes++;
+                }
+            }
+            assertEquals(stock, successes, "only as many borrows as copies may succeed");
+        } finally {
+            pool.shutdownNow();
+        }
+
+        Book reloaded = bookRepository.findById(book.getId()).orElseThrow();
+        assertEquals(0, reloaded.getAvailableStock());
+        assertTrue(reloaded.getAvailableStock() >= 0, "available stock must never go negative");
+
+        Integer activeRecords = jdbcTemplate.queryForObject(
+                "select count(*) from borrow_record where book_id = ? and status in ('BORROWED', 'OVERDUE')",
+                Integer.class, book.getId());
+        assertEquals(stock, activeRecords);
     }
 
     @Test
@@ -156,20 +148,16 @@ class BorrowConcurrencyTest {
         record.setFineAmount(BigDecimal.ZERO.setScale(2));
         BorrowRecord saved = borrowRecordRepository.saveAndFlush(record);
 
-        try {
-            borrowService.markOverdue();
+        borrowService.markOverdue();
 
-            BorrowRecord reloaded = borrowRecordRepository.findById(saved.getId()).orElseThrow();
-            assertEquals(BorrowStatus.OVERDUE, reloaded.getStatus());
-            assertEquals(0, reloaded.getFineAmount().compareTo(new BigDecimal("2.50")));
+        BorrowRecord reloaded = borrowRecordRepository.findById(saved.getId()).orElseThrow();
+        assertEquals(BorrowStatus.OVERDUE, reloaded.getStatus());
+        assertEquals(0, reloaded.getFineAmount().compareTo(new BigDecimal("2.50")));
 
-            Fine fine = fineRepository.findByBorrowId(saved.getId()).orElse(null);
-            assertNotNull(fine, "a fine row should be created for the overdue record");
-            assertEquals(0, fine.getAmount().compareTo(new BigDecimal("2.50")));
-            assertEquals(FineStatus.UNPAID, fine.getStatus());
-        } finally {
-            cleanupBook(book.getId(), List.of(reader), List.of(user));
-        }
+        Fine fine = fineRepository.findByBorrowId(saved.getId()).orElse(null);
+        assertNotNull(fine, "a fine row should be created for the overdue record");
+        assertEquals(0, fine.getAmount().compareTo(new BigDecimal("2.50")));
+        assertEquals(FineStatus.UNPAID, fine.getStatus());
     }
 
     @Test
@@ -190,22 +178,18 @@ class BorrowConcurrencyTest {
         record.setFineAmount(BigDecimal.ZERO.setScale(2));
         BorrowRecord saved = borrowRecordRepository.saveAndFlush(record);
 
-        try {
-            PageResponse<BorrowRecordResponse> all = borrowService.list(
-                    null, null, null, null, null, null, 1, 10, null);
-            assertTrue(all.content().stream().anyMatch(item -> item.id().equals(saved.getId())));
+        PageResponse<BorrowRecordResponse> all = borrowService.list(
+                null, null, null, null, null, null, 1, 10, null);
+        assertTrue(all.content().stream().anyMatch(item -> item.id().equals(saved.getId())));
 
-            PageResponse<BorrowRecordResponse> byKeyword = borrowService.list(
-                    null, null, "Test Reader", null, null, null, 1, 10, null);
-            assertTrue(byKeyword.content().stream().anyMatch(item -> item.id().equals(saved.getId())));
+        PageResponse<BorrowRecordResponse> byKeyword = borrowService.list(
+                null, null, "Test Reader", null, null, null, 1, 10, null);
+        assertTrue(byKeyword.content().stream().anyMatch(item -> item.id().equals(saved.getId())));
 
-            PageResponse<BorrowRecordResponse> overdue = borrowService.overdue(1, 10, null);
-            assertNotNull(overdue.content());
+        PageResponse<BorrowRecordResponse> overdue = borrowService.overdue(1, 10, null);
+        assertNotNull(overdue.content());
 
-            assertNotNull(fineService.list(null, null, 1, 10, null).content());
-        } finally {
-            cleanupBook(book.getId(), List.of(reader), List.of(user));
-        }
+        assertNotNull(fineService.list(null, null, 1, 10, null).content());
     }
 
     private Book createBook(String tag, Long categoryId, int stock) {
@@ -237,18 +221,5 @@ class BorrowConcurrencyTest {
         reader.setMaxBorrow(5);
         reader.setStatus(1);
         return readerRepository.saveAndFlush(reader);
-    }
-
-    private void cleanupBook(Long bookId, List<Reader> readers, List<SysUser> users) {
-        jdbcTemplate.update("delete from fine where borrow_id in "
-                + "(select id from borrow_record where book_id = ?)", bookId);
-        jdbcTemplate.update("delete from borrow_record where book_id = ?", bookId);
-        jdbcTemplate.update("delete from book where id = ?", bookId);
-        for (Reader reader : readers) {
-            jdbcTemplate.update("delete from reader where id = ?", reader.getId());
-        }
-        for (SysUser user : users) {
-            jdbcTemplate.update("delete from sys_user where id = ?", user.getId());
-        }
     }
 }

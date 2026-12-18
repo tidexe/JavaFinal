@@ -90,7 +90,13 @@ public class CategoryServiceImpl implements CategoryService {
             }
             category.setCode(code);
         }
-        if (request.parentId() != null) {
+        if (Boolean.TRUE.equals(request.clearParent())) {
+            if (request.parentId() != null) {
+                throw new BusinessException(ErrorCode.INVALID_PARAMETER,
+                        "parentId and clearParent cannot be combined");
+            }
+            category.setParentId(null);
+        } else if (request.parentId() != null) {
             ensureParentExists(request.parentId(), id);
             category.setParentId(request.parentId());
         }

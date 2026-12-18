@@ -47,9 +47,32 @@ public interface BorrowRecordRepository extends JpaRepository<BorrowRecord, Long
     List<BorrowRecord> findByReaderIdAndStatusInOrderByDueDateAsc(Long readerId,
                                                                   Collection<BorrowStatus> statuses);
 
-    List<BorrowRecord> findByBorrowDateBetweenOrderByBorrowDateAsc(LocalDateTime from, LocalDateTime to);
+    /** Daily borrow counts in a date range; returns {@code [date, count]} rows. */
+    @Query("""
+            select function('date', br.borrowDate), count(br) from BorrowRecord br
+            where br.borrowDate >= :from and br.borrowDate <= :to
+            group by function('date', br.borrowDate)
+            """)
+    List<Object[]> countBorrowsByDay(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
-    List<BorrowRecord> findByReturnDateBetween(LocalDateTime from, LocalDateTime to);
+    /** Daily return counts in a date range; returns {@code [date, count]} rows. */
+    @Query("""
+            select function('date', br.returnDate), count(br) from BorrowRecord br
+            where br.returnDate >= :from and br.returnDate <= :to
+            group by function('date', br.returnDate)
+            """)
+    List<Object[]> countReturnsByDay(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    /** Most-borrowed titles in a date range; returns {@code [bookId, count]} rows. */
+    @Query("""
+            select br.bookId, count(br) from BorrowRecord br
+            where br.borrowDate >= :from and br.borrowDate <= :to
+            group by br.bookId
+            order by count(br) desc, br.bookId asc
+            """)
+    List<Object[]> topBorrowedBooks(@Param("from") LocalDateTime from,
+                                    @Param("to") LocalDateTime to,
+                                    Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select br from BorrowRecord br where br.id = :id")

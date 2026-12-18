@@ -6,6 +6,8 @@ import com.library.dto.book.BookCreateRequest;
 import com.library.dto.book.BookDetailResponse;
 import com.library.dto.book.BookResponse;
 import com.library.dto.book.BookUpdateRequest;
+import com.library.entity.enums.Role;
+import com.library.security.SecurityUtils;
 import com.library.service.BookService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,6 +39,7 @@ public class BookController {
     private final BookService bookService;
 
     @Operation(summary = "Search the book catalogue with pagination and filters")
+    @PreAuthorize("#status == null or hasAnyRole('LIBRARIAN', 'ADMIN')")
     @GetMapping
     public ApiResponse<PageResponse<BookResponse>> search(
             @RequestParam(required = false) String keyword,
@@ -47,7 +50,18 @@ public class BookController {
             @RequestParam(defaultValue = "10") @Min(value = 1, message = "must be >= 1")
             @Max(value = 100, message = "must be <= 100") int size,
             @RequestParam(defaultValue = "createdAt,desc") String sort) {
-        return ApiResponse.success(bookService.search(keyword, categoryId, available, status, page, size, sort));
+        // Readers only ever browse on-shelf titles; staff control `status` explicitly.
+        Integer effectiveStatus = status;
+        if (effectiveStatus == null) {
+            boolean staff = SecurityUtils.currentUser()
+                    .map(user -> user.role() == Role.LIBRARIAN || user.role() == Role.ADMIN)
+                    .orElse(false);
+            if (!staff) {
+                effectiveStatus = 1;
+            }
+        }
+        return ApiResponse.success(
+                bookService.search(keyword, categoryId, available, effectiveStatus, page, size, sort));
     }
 
     @Operation(summary = "Get a book by id")

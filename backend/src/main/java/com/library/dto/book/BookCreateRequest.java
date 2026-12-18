@@ -41,6 +41,7 @@ public record BookCreateRequest(
         @Size(max = 50, message = "must be at most 50 characters")
         String location,
 
+        @Size(max = 5000, message = "must be at most 5000 characters")
         String description,
 
         @Min(value = 0, message = "must be 0 or 1")

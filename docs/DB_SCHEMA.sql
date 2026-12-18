@@ -112,6 +112,7 @@ CREATE TABLE `book` (
   KEY `idx_book_author`      (`author`),
   KEY `idx_book_category_id` (`category_id`),
   KEY `idx_book_status_stock` (`status`, `available_stock`),
+  KEY `idx_book_created_at` (`created_at`),
   CONSTRAINT `fk_book_category` FOREIGN KEY (`category_id`) REFERENCES `book_category` (`id`)
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `chk_book_status` CHECK (`status` IN (0, 1)),
@@ -142,6 +143,8 @@ CREATE TABLE `borrow_record` (
   KEY `idx_borrow_due_date`      (`due_date`),
   KEY `idx_borrow_status`        (`status`),
   KEY `idx_borrow_borrow_date`   (`borrow_date`),
+  KEY `idx_borrow_return_date`   (`return_date`),
+  KEY `idx_borrow_status_due_date` (`status`, `due_date`),
   CONSTRAINT `fk_borrow_reader` FOREIGN KEY (`reader_id`) REFERENCES `reader` (`id`)
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_borrow_book` FOREIGN KEY (`book_id`) REFERENCES `book` (`id`)

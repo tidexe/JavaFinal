@@ -2,6 +2,7 @@ package com.library.service;
 
 import com.library.common.BusinessException;
 import com.library.common.ErrorCode;
+import com.library.common.PageResponse;
 import com.library.config.LibraryProperties;
 import com.library.dto.borrow.BorrowCreateRequest;
 import com.library.dto.borrow.BorrowRecordResponse;
@@ -254,6 +255,54 @@ class BorrowServiceImplTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> service.renew(5001L));
         assertEquals(ErrorCode.FORBIDDEN, ex.getErrorCode());
         verify(borrowRecordRepository, never()).saveAndFlush(any(BorrowRecord.class));
+    }
+
+    @Test
+    void renewRejectsDisabledReader() {
+        authenticateAs(9L, Role.READER);
+        Reader disabled = reader(1L, "R202600001", 5, 0);
+        BorrowRecord record = record(5001L, 1L, 101L, BorrowStatus.BORROWED,
+                LocalDateTime.now(SERVER_ZONE), LocalDateTime.now(SERVER_ZONE).plusDays(10));
+        when(borrowRecordRepository.findByIdForUpdate(5001L)).thenReturn(Optional.of(record));
+        when(readerRepository.findByUserId(9L)).thenReturn(Optional.of(disabled));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.renew(5001L));
+        assertEquals(ErrorCode.UNPROCESSABLE, ex.getErrorCode());
+
+        // A librarian renewing for a disabled reader is blocked too.
+        authenticateAs(2L, Role.LIBRARIAN);
+        when(readerRepository.findById(1L)).thenReturn(Optional.of(disabled));
+        BusinessException staffEx = assertThrows(BusinessException.class, () -> service.renew(5001L));
+        assertEquals(ErrorCode.UNPROCESSABLE, staffEx.getErrorCode());
+        verify(borrowRecordRepository, never()).saveAndFlush(any(BorrowRecord.class));
+    }
+
+    @Test
+    void myRecordsAndActiveByReaderReturnScopedData() {
+        authenticateAs(9L, Role.READER);
+        Reader reader = reader(1L, "R202600001", 5, 1);
+        BorrowRecord record = record(5001L, 1L, 101L, BorrowStatus.BORROWED,
+                LocalDateTime.now(SERVER_ZONE).minusDays(2), LocalDateTime.now(SERVER_ZONE).plusDays(28));
+        Book book = book(101L, 2, 5, 1);
+        when(readerRepository.findByUserId(9L)).thenReturn(Optional.of(reader));
+        when(borrowRecordRepository.search(eq(1L), eq(null), eq(BorrowStatus.BORROWED), eq(null), eq(null), eq(null),
+                any())).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(record)));
+        when(bookRepository.findAllById(anyList())).thenReturn(List.of(book));
+        when(readerRepository.findAllById(anyList())).thenReturn(List.of(reader));
+
+        PageResponse<BorrowRecordResponse> page = service.myRecords(BorrowStatus.BORROWED, 1, 10, null);
+        assertEquals(1, page.content().size());
+        assertEquals("Book 101", page.content().get(0).bookTitle());
+
+        when(borrowRecordRepository.findByReaderIdAndStatusInOrderByDueDateAsc(eq(1L), anyList()))
+                .thenReturn(List.of(record));
+        List<BorrowRecordResponse> active = service.activeByReader(1L);
+        assertEquals(1, active.size());
+        assertEquals("Reader 1", active.get(0).readerName());
+
+        when(readerRepository.findByUserId(9L)).thenReturn(Optional.empty());
+        assertEquals(ErrorCode.NOT_FOUND,
+                assertThrows(BusinessException.class, () -> service.myRecords(null, 1, 10, null)).getErrorCode());
     }
 
     @Test

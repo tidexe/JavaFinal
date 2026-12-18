@@ -16,5 +16,8 @@ public record CategoryUpdateRequest(
         @Positive(message = "must be positive")
         Long parentId,
 
+        /** Explicitly move the category to the top level; cannot be combined with {@code parentId}. */
+        Boolean clearParent,
+
         Integer sortOrder) {
 }

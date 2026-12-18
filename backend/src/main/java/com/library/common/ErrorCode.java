@@ -14,7 +14,9 @@ public enum ErrorCode {
     FORBIDDEN(40300, HttpStatus.FORBIDDEN, "Forbidden"),
     NOT_FOUND(40400, HttpStatus.NOT_FOUND, "Not found"),
     METHOD_NOT_ALLOWED(40500, HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed"),
+    NOT_ACCEPTABLE(40600, HttpStatus.NOT_ACCEPTABLE, "Not acceptable"),
     CONFLICT(40900, HttpStatus.CONFLICT, "Conflict"),
+    UNSUPPORTED_MEDIA_TYPE(41500, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type"),
     UNPROCESSABLE(42200, HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable entity"),
     TOO_MANY_REQUESTS(42900, HttpStatus.TOO_MANY_REQUESTS, "Too many requests"),
     INTERNAL_ERROR(50000, HttpStatus.INTERNAL_SERVER_ERROR, "Internal error");

@@ -7,7 +7,6 @@ import com.library.dto.report.CategoryDistribution;
 import com.library.dto.report.ReportSummaryResponse;
 import com.library.dto.report.TopBookStat;
 import com.library.entity.Book;
-import com.library.entity.BorrowRecord;
 import com.library.entity.enums.BorrowStatus;
 import com.library.entity.enums.FineStatus;
 import com.library.repository.BookCategoryRepository;
@@ -17,13 +16,16 @@ import com.library.repository.FineRepository;
 import com.library.repository.ReaderRepository;
 import com.library.service.ReportService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -41,6 +43,7 @@ public class ReportServiceImpl implements ReportService {
     private static final List<BorrowStatus> ACTIVE_STATUSES =
             List.of(BorrowStatus.BORROWED, BorrowStatus.OVERDUE);
     private static final int TOP_BOOK_LIMIT = 5;
+    private static final int MAX_RANGE_DAYS = 366;
 
     private final BookRepository bookRepository;
     private final BookCategoryRepository categoryRepository;
@@ -56,6 +59,10 @@ public class ReportServiceImpl implements ReportService {
         if (start.isAfter(end)) {
             throw new BusinessException(ErrorCode.INVALID_PARAMETER, "from must not be after to");
         }
+        if (ChronoUnit.DAYS.between(start, end) + 1 > MAX_RANGE_DAYS) {
+            throw new BusinessException(ErrorCode.INVALID_PARAMETER,
+                    "Date range must not exceed " + MAX_RANGE_DAYS + " days");
+        }
         LocalDateTime rangeStart = start.atStartOfDay();
         LocalDateTime rangeEnd = end.plusDays(1).atStartOfDay().minusNanos(1);
         LocalDateTime now = LocalDateTime.now(SERVER_ZONE);
@@ -68,10 +75,10 @@ public class ReportServiceImpl implements ReportService {
                 BorrowStatus.OVERDUE, BorrowStatus.BORROWED, now);
         BigDecimal unpaidFineTotal = fineRepository.sumAmountByStatus(FineStatus.UNPAID);
 
-        List<BorrowRecord> borrowsInRange =
-                borrowRecordRepository.findByBorrowDateBetweenOrderByBorrowDateAsc(rangeStart, rangeEnd);
-        List<BorrowRecord> returnsInRange =
-                borrowRecordRepository.findByReturnDateBetween(rangeStart, rangeEnd);
+        Map<LocalDate, Long> borrowsByDay = toDayCounts(
+                borrowRecordRepository.countBorrowsByDay(rangeStart, rangeEnd), 1);
+        Map<LocalDate, Long> returnsByDay = toDayCounts(
+                borrowRecordRepository.countReturnsByDay(rangeStart, rangeEnd), 1);
 
         return new ReportSummaryResponse(
                 totalBooks,
@@ -80,28 +87,57 @@ public class ReportServiceImpl implements ReportService {
                 activeBorrows,
                 overdueBorrows,
                 unpaidFineTotal == null ? BigDecimal.ZERO : unpaidFineTotal,
-                buildTrend(start, end, borrowsInRange, returnsInRange),
-                buildTopBooks(borrowsInRange),
+                buildTrend(start, end, borrowsByDay, returnsByDay),
+                buildTopBooks(borrowRecordRepository.topBorrowedBooks(
+                        rangeStart, rangeEnd, PageRequest.of(0, TOP_BOOK_LIMIT))),
                 buildCategoryDistribution());
     }
 
+    private Map<LocalDate, Long> toDayCounts(List<Object[]> rows, int countColumn) {
+        Map<LocalDate, Long> result = new HashMap<>();
+        for (Object[] row : rows) {
+            LocalDate day = toLocalDate(row[0]);
+            long count = ((Number) row[countColumn]).longValue();
+            if (day != null) {
+                result.merge(day, count, Long::sum);
+            }
+        }
+        return result;
+    }
+
+    private LocalDate toLocalDate(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof LocalDate localDate) {
+            return localDate;
+        }
+        if (value instanceof Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+        if (value instanceof LocalDateTime dateTime) {
+            return dateTime.toLocalDate();
+        }
+        return LocalDate.parse(value.toString());
+    }
+
     private List<BorrowTrendPoint> buildTrend(LocalDate start, LocalDate end,
-                                              List<BorrowRecord> borrowsInRange,
-                                              List<BorrowRecord> returnsInRange) {
+                                              Map<LocalDate, Long> borrowsByDay,
+                                              Map<LocalDate, Long> returnsByDay) {
         Map<LocalDate, long[]> buckets = new LinkedHashMap<>();
         for (LocalDate date = start; !date.isAfter(end); date = date.plusDays(1)) {
             buckets.put(date, new long[2]);
         }
-        borrowsInRange.forEach(record -> {
-            long[] bucket = buckets.get(record.getBorrowDate().toLocalDate());
+        borrowsByDay.forEach((date, count) -> {
+            long[] bucket = buckets.get(date);
             if (bucket != null) {
-                bucket[0]++;
+                bucket[0] += count;
             }
         });
-        returnsInRange.forEach(record -> {
-            long[] bucket = buckets.get(record.getReturnDate().toLocalDate());
+        returnsByDay.forEach((date, count) -> {
+            long[] bucket = buckets.get(date);
             if (bucket != null) {
-                bucket[1]++;
+                bucket[1] += count;
             }
         });
 
@@ -111,31 +147,23 @@ public class ReportServiceImpl implements ReportService {
         return trend;
     }
 
-    private List<TopBookStat> buildTopBooks(List<BorrowRecord> borrowsInRange) {
-        Map<Long, Long> counts = new HashMap<>();
-        borrowsInRange.forEach(record ->
-                counts.merge(record.getBookId(), 1L, Long::sum));
-
-        List<Map.Entry<Long, Long>> top = counts.entrySet().stream()
-                .sorted(Map.Entry.<Long, Long>comparingByValue(Comparator.reverseOrder())
-                        .thenComparing(Map.Entry.comparingByKey()))
-                .limit(TOP_BOOK_LIMIT)
-                .toList();
-        if (top.isEmpty()) {
+    private List<TopBookStat> buildTopBooks(List<Object[]> rows) {
+        if (rows.isEmpty()) {
             return List.of();
         }
-
+        List<Object[]> limited = rows.stream().limit(TOP_BOOK_LIMIT).toList();
         Map<Long, Book> books = bookRepository.findAllById(
-                        top.stream().map(Map.Entry::getKey).toList())
+                        limited.stream().map(row -> ((Number) row[0]).longValue()).toList())
                 .stream()
                 .collect(Collectors.toMap(Book::getId, Function.identity()));
 
-        return top.stream()
-                .map(entry -> {
-                    Book book = books.get(entry.getKey());
-                    return new TopBookStat(entry.getKey(),
+        return limited.stream()
+                .map(row -> {
+                    Long bookId = ((Number) row[0]).longValue();
+                    Book book = books.get(bookId);
+                    return new TopBookStat(bookId,
                             book == null ? "(deleted book)" : book.getTitle(),
-                            entry.getValue());
+                            ((Number) row[1]).longValue());
                 })
                 .toList();
     }
