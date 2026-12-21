@@ -1,211 +1,180 @@
-# Library Management System
+# 图书管理系统
 
-Web-based library management system covering the full circulation lifecycle:
-catalogue → borrow → return → inventory, with role-based access for readers,
-librarians and admins.
+基于 Web 的图书管理系统，覆盖完整流通生命周期：编目 → 借阅 → 归还 → 库存，并为读者、图书管理员和管理员提供基于角色的访问控制。
 
-**Stack:** Java 17 · Spring Boot 3 · MySQL 8 · Vue 3 + Vite · Element Plus · ECharts
+**技术栈：** Java 17 · Spring Boot 3 · MySQL 8 · Vue 3 + Vite · Element Plus · ECharts
 
-**Status:** Phases 0–5 of the roadmap are complete — the API, the Vue UI for staff and
-readers, and the test/quality baseline are implemented. Phase 6 (production readiness) is
-next. Delivery notes and verification results are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
+**当前状态：** 路线图阶段 0–5 已完成——API、面向馆员与读者的 Vue 界面，以及测试/质量基线均已实现。下一阶段为阶段 6（生产环境就绪）。交付说明与验证结果见 [`docs/PROGRESS.md`](docs/PROGRESS.md)。
 
-## Repository layout
+## 仓库结构
 
 ```
 .
-├── backend/                          # Spring Boot REST API (Maven)
+├── backend/                          # Spring Boot REST API（Maven）
 │   ├── src/main/java/com/library/
-│   │   ├── common/                   # ApiResponse, pagination, errors, sorting
-│   │   ├── config/                   # Security/CORS, OpenAPI, LibraryProperties
-│   │   ├── controller/               # REST endpoints
-│   │   ├── dto/                      # Request/response DTOs by domain
-│   │   ├── entity/                   # JPA entities and enums
-│   │   ├── repository/               # Spring Data JPA repositories
-│   │   ├── scheduler/                # OverdueJob (02:00 scan)
-│   │   ├── security/                 # JWT filter/service, handlers, principal
-│   │   └── service/                  # Service interfaces + impl/ implementations
-│   ├── src/main/resources/           # application*.yml, Flyway db/migration,
-│   │                                 # dev-only seed migration in db/dev
-│   └── src/test/java/com/library/    # common/, controller/, security/, service/ unit tests;
-│                                     # integration/ MySQL scenario tests
-├── frontend/                         # Vue 3 SPA (Vite, Vitest)
-│   ├── scripts/                      # smoke-e2e.mjs browser smoke test
-│   ├── public/                       # Static assets served as-is
-│   ├── vitest.config.js              # Vitest + jsdom configuration
+│   │   ├── common/                   # ApiResponse、分页、错误处理、排序
+│   │   ├── config/                   # 安全/CORS、OpenAPI、LibraryProperties
+│   │   ├── controller/               # REST 端点
+│   │   ├── dto/                      # 按领域划分的请求/响应 DTO
+│   │   ├── entity/                   # JPA 实体与枚举
+│   │   ├── repository/               # Spring Data JPA 仓库
+│   │   ├── scheduler/                # OverdueJob（02:00 扫描）
+│   │   ├── security/                 # JWT 过滤器/服务、处理器、principal
+│   │   └── service/                  # Service 接口 + impl/ 实现
+│   ├── src/main/resources/           # application*.yml、Flyway db/migration、
+│   │                                 # db/dev 下仅开发环境使用的种子迁移
+│   └── src/test/java/com/library/    # common/、controller/、security/、service/ 单元测试；
+│                                     # integration/ MySQL 场景测试
+├── frontend/                         # Vue 3 单页应用（Vite、Vitest）
+│   ├── scripts/                      # smoke-e2e.mjs 浏览器冒烟测试
+│   ├── public/                       # 原样提供的静态资源
+│   ├── vitest.config.js              # Vitest + jsdom 配置
 │   └── src/
-│       ├── api/                      # Axios modules per resource
-│       ├── assets/                   # Global styles
-│       ├── components/               # book/, borrow/, common/, reader/ components
-│       ├── i18n/                     # vue-i18n setup and en / zh-CN locales
+│       ├── api/                      # 按资源划分的 Axios 模块
+│       ├── assets/                   # 全局样式
+│       ├── components/               # book/、borrow/、common/、reader/ 组件
+│       ├── i18n/                     # vue-i18n 配置及 en / zh-CN 语言包
 │       ├── layouts/                  # MainLayout.vue
-│       ├── router/                   # Routes + role guards
-│       ├── stores/                   # Pinia user store
-│       ├── test/                     # Vitest setup and mount helper
-│       ├── utils/                    # request, auth, errors, formatting, query params
-│       └── views/                    # auth/, books/, circulation/, fines/,
-│                                     # portal/ (reader pages), readers/, reports/,
+│       ├── router/                   # 路由 + 角色守卫
+│       ├── stores/                   # Pinia 用户 store
+│       ├── test/                     # Vitest 配置与挂载辅助工具
+│       ├── utils/                    # 请求、认证、错误、格式化、查询参数
+│       └── views/                    # auth/、books/、circulation/、fines/、
+│                                     # portal/（读者页面）、readers/、reports/、
 │                                     # NotFoundView.vue
 ├── docs/
-│   ├── API.md                        # REST contract: paths, roles, payloads, error codes
-│   ├── DB_SCHEMA.sql                 # MySQL 8 DDL + seed data + reference queries
-│   ├── PROGRESS.md                   # Phase status and delivery/verification log
-│   ├── ROADMAP.md                    # Historical v1 stack and milestones
-│   ├── ROADMAP_V2.md                 # Forward plan (Phases 5–12)
-│   └── screenshots/                  # Phase 4 UI captures
-├── docker-compose.yml                # MySQL 8 service (backend/frontend added in Phase 6)
-├── .env.example                      # Environment template — copy to .env
+│   ├── API.md                        # REST 契约：路径、角色、负载、错误码
+│   ├── DB_SCHEMA.sql                 # MySQL 8 DDL + 种子数据 + 参考查询
+│   ├── PROGRESS.md                   # 阶段状态与交付/验证日志
+│   ├── ROADMAP.md                    # 历史 v1 技术栈与里程碑
+│   └── ROADMAP_V2.md                 # 后续规划（阶段 5–12）
+├── docker-compose.yml                # MySQL 8 服务（后端/前端将在阶段 6 加入）
+├── .env.example                      # 环境变量模板——复制为 .env
 └── README.md
 ```
 
-`docs/` is the source of truth: keep `API.md` and `DB_SCHEMA.sql` aligned with
-any feature change.
+`docs/` 是事实来源：任何功能变更都应同步更新 `API.md` 和 `DB_SCHEMA.sql`。
 
-## Prerequisites
+## 环境要求
 
-| Tool | Version |
+| 工具 | 版本 |
 | --- | --- |
-| JDK | 17 (LTS) |
-| Maven | 3.9+ — or use the bundled `backend/mvnw` |
-| Node.js | 20+ (npm 10+) |
-| MySQL | 8.0+ — local install or Docker |
-| Docker | optional, for `docker compose` |
+| JDK | 17（LTS） |
+| Maven | 3.9+——或使用项目自带的 `backend/mvnw` |
+| Node.js | 20+（npm 10+） |
+| MySQL | 8.0+——本地安装或 Docker |
+| Docker | 可选，用于 `docker compose` |
 
-## Quick start
+## 快速开始
 
-### 1. Database
+### 1. 数据库
 
-Option A — Docker:
+方式 A——Docker：
 
 ```bash
 cp .env.example .env
 docker compose up -d mysql
 ```
 
-The container executes `docs/DB_SCHEMA.sql` on first start (tables + seed data).
+容器首次启动时会执行 `docs/DB_SCHEMA.sql`（建表 + 种子数据）。
 
-Option B — local MySQL 8: create the database and run the schema manually:
+方式 B——本地 MySQL 8：手动创建数据库并执行脚本：
 
 ```bash
 mysql -u root -p < docs/DB_SCHEMA.sql
 ```
 
-Seeded passwords in `docs/DB_SCHEMA.sql` are **placeholders**; the dev-only Flyway
-migration `backend/src/main/resources/db/dev/V2__real_seed_passwords.sql` replaces them
-with working BCrypt hashes for the development password `ChangeMe123!`
-(accounts: `admin`, `librarian01`, `reader2026`). It is loaded only by the `dev` profile;
-`test` and `prod` run `classpath:db/migration` only and never apply the published dev
-password hashes.
+`docs/DB_SCHEMA.sql` 中的种子密码是**占位值**；仅开发环境加载的 Flyway 迁移 `backend/src/main/resources/db/dev/V2__real_seed_passwords.sql` 会将其替换为可用的 BCrypt 哈希，对应开发密码 `ChangeMe123!`（账号：`admin`、`librarian01`、`reader2026`）。该迁移仅在 `dev` 配置下加载；`test` 和 `prod` 只执行 `classpath:db/migration`，绝不会应用已公开的开发密码哈希。
 
-### 2. Backend
+### 2. 后端
 
 ```bash
 cd backend
-./mvnw spring-boot:run                 # defaults to the dev profile
+./mvnw spring-boot:run                 # 默认使用 dev 配置
 ```
 
-Flyway runs on startup. Against the seeded schema it creates a baseline entry
-(`V1`) without re-running the script; against an empty database it applies
-`V1__baseline_schema.sql` (tables + seed data).
+Flyway 会在启动时运行。针对已初始化过种子数据的数据库结构，它会创建基线记录（`V1`）而不重复执行脚本；针对空数据库，则会执行 `V1__baseline_schema.sql`（建表 + 种子数据）。
 
-- API base URL: `http://localhost:8081/api/v1`
-- Health check: `http://localhost:8081/actuator/health`
-- OpenAPI UI: `http://localhost:8081/swagger-ui.html`
+- API 基础地址：`http://localhost:8081/api/v1`
+- 健康检查：`http://localhost:8081/actuator/health`
+- OpenAPI 文档：`http://localhost:8081/swagger-ui.html`
 
-Environment overrides (see `.env.example`): `DB_URL`, `DB_USERNAME`,
-`DB_PASSWORD`, `JWT_SECRET`, `SERVER_PORT`. The dev port defaults to `8081`
-to avoid clashing with other local services.
+环境变量覆盖（见 `.env.example`）：`DB_URL`、`DB_USERNAME`、`DB_PASSWORD`、`JWT_SECRET`、`SERVER_PORT`。开发端口默认为 `8081`，以避免与其他本地服务冲突。
 
-### 3. Frontend
+### 3. 前端
 
 ```bash
 cd frontend
 npm install
-npm run dev                            # http://localhost:5173 (5174 if 5173 is taken)
+npm run dev                            # http://localhost:5173（5173 被占用时为 5174）
 ```
 
-Vite proxies `/api` to `http://localhost:8081` in development. The backend dev
-profile allows CORS from both `5173` and `5174`; override with `FRONTEND_ORIGIN`
-for other ports or hosts.
+开发环境下 Vite 会将 `/api` 代理到 `http://localhost:8081`。后端 dev 配置允许来自 `5173` 和 `5174` 的跨域请求；如使用其他端口或主机，可通过 `FRONTEND_ORIGIN` 覆盖。
 
-Pages:
+页面：
 
-- **Staff:** dashboard (KPIs and ECharts reports), catalogue, book detail, circulation
-  desk (lend / return / renew), overdue loans, readers, fines.
-- **Reader:** catalogue, my borrows, my fines, profile.
-- **Public:** login and reader self-registration.
+- **馆员端：** 仪表盘（KPI 与 ECharts 报表）、图书编目、图书详情、流通服务台（借书/还书/续借）、逾期借阅、读者管理、罚款管理。
+- **读者端：** 图书目录、我的借阅、我的罚款、个人资料。
+- **公共页面：** 登录与读者自助注册。
 
-Sign in with `admin` / `librarian01` / `reader2026`, password `ChangeMe123!`.
+使用 `admin` / `librarian01` / `reader2026` 登录，密码为 `ChangeMe123!`。
 
-## Build
+## 构建
 
 ```bash
-cd backend && ./mvnw clean package     # produces target/library-backend-0.1.0.jar
-cd frontend && npm run build           # produces dist/
+cd backend && ./mvnw clean package     # 生成 target/library-backend-0.1.0.jar
+cd frontend && npm run build           # 生成 dist/
 ```
 
-## Tests
+## 测试
 
-Backend (Maven; Java 17):
+后端（Maven；Java 17）：
 
 ```bash
 cd backend
-./mvnw test                            # unit tests + MockMvc security matrix (surefire)
-./mvnw verify                          # also runs integration tests (failsafe) + JaCoCo gate
+./mvnw test                            # 单元测试 + MockMvc 安全矩阵（surefire）
+./mvnw verify                          # 额外运行集成测试（failsafe）+ JaCoCo 覆盖率门槛
 ```
 
-- Unit tests use Mockito and cover every service, security helper, sort resolver and error
-  handler. `SecurityMatrixTest` exercises all documented endpoints × roles (anonymous,
-  READER, LIBRARIAN, ADMIN) through the real filter chain.
-- Integration tests (`*IT`) run against MySQL 8. By default they start a Testcontainers
-  `mysql:8.0.45` container (requires Docker). To use an existing MySQL 8 server instead,
-  point `TEST_DB_URL` at a schema the user may reset, e.g.:
+- 单元测试使用 Mockito，覆盖所有 service、安全辅助类、排序解析器和错误处理器。`SecurityMatrixTest` 通过真实过滤器链验证所有已文档化端点 × 角色（匿名、READER、LIBRARIAN、ADMIN）。
+- 集成测试（`*IT`）针对 MySQL 8 运行。默认会启动 Testcontainers 的 `mysql:8.0.45` 容器（需要 Docker）。如需改用已有 MySQL 8 服务器，请将 `TEST_DB_URL` 指向一个允许重置的 schema，例如：
 
   ```bash
   TEST_DB_URL='jdbc:mysql://127.0.0.1:3308/library_test?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false' \
   TEST_DB_USERNAME=library TEST_DB_PASSWORD=... ./mvnw verify
   ```
 
-  The integration base class wipes and re-migrates the target schema per run and resets
-  mutable tables before each test.
-- JaCoCo enforces ≥ 70 % line coverage over `com.library.service.**` on `verify`; the report
-  is written to `target/site/jacoco/index.html`.
+  集成测试基类会在每次运行时清空并重新迁移目标 schema，并在每个测试前重置可变表。
+- JaCoCo 在 `verify` 阶段强制要求 `com.library.service.**` 行覆盖率 ≥ 70%；报告输出到 `target/site/jacoco/index.html`。
 
-Frontend (Node 20+):
+前端（Node 20+）：
 
 ```bash
 cd frontend
-npm test                               # Vitest: utils, stores, router, forms, tables
+npm test                               # Vitest：工具函数、store、路由、表单、表格
 npm run lint                           # ESLint
-npm run build                          # production build
+npm run build                          # 生产构建
 ```
 
-Browser smoke test (requires the backend and a running dev server):
+浏览器冒烟测试（需后端与开发服务器正在运行）：
 
 ```bash
 cd frontend
-npm run smoke                          # defaults to http://localhost:5174
+npm run smoke                          # 默认访问 http://localhost:5174
 ```
 
-It drives an installed Chrome/Chromium/Edge through `playwright-core` (`E2E_BASE_URL`,
-`E2E_BROWSER_PATH` and `E2E_SCREENSHOT_DIR` override the defaults) and covers the full
-journey: zh-CN locale switch, reader registration/profile/logout, librarian login/dashboard,
-catalogue search, category and book CRUD, circulation lend/renew/return, overdue and fines
-pages, admin reader edit/disable, cleanup as admin, and the reader portal. The run waits on
-API responses, cleans up smoke books/categories/loans before and after the run, and ignores
-`frontend/e2e-failure.png` (written only on failure). Self-registered smoke reader accounts
-are disabled at the end because readers cannot be deleted yet.
+该测试通过 `playwright-core` 驱动本机已安装的 Chrome/Chromium/Edge（可通过 `E2E_BASE_URL`、`E2E_BROWSER_PATH` 和 `E2E_SCREENSHOT_DIR` 覆盖默认值），覆盖完整流程：切换 zh-CN 语言、读者注册/个人资料/退出登录、馆员登录/仪表盘、图书目录搜索、分类与图书增删改查、借书/续借/还书、逾期与罚款页面、管理员编辑/禁用读者、管理员清理数据，以及读者门户。测试会等待 API 响应，并在运行前后清理冒烟测试创建的图书/分类/借阅记录，同时忽略 `frontend/e2e-failure.png`（仅在失败时生成）。由于读者目前尚不支持删除，自助注册的冒烟测试读者账号会在结束时被禁用。
 
-## Conventions
+## 约定
 
-- Base path `/api/v1`; every response is `{"code":0,"message":"OK","data":...}`.
-- Pagination is 1-based; response: `content/page/size/totalElements/totalPages`.
-- DB columns `snake_case`, JSON `camelCase`; timestamps ISO-8601 in `Asia/Shanghai`.
-- Branch strategy: `main` / `develop` / `feature/*`; Conventional Commits.
+- 基础路径 `/api/v1`；所有响应格式为 `{"code":0,"message":"OK","data":...}`。
+- 分页从 1 开始；响应字段：`content/page/size/totalElements/totalPages`。
+- 数据库列使用 `snake_case`，JSON 使用 `camelCase`；时间戳采用 `Asia/Shanghai` 时区的 ISO-8601 格式。
+- 分支策略：`main` / `develop` / `feature/*`；提交信息遵循 Conventional Commits。
 
-## Documentation
+## 文档
 
-- [API reference](docs/API.md)
-- [Database schema](docs/DB_SCHEMA.sql)
-- [Progress log](docs/PROGRESS.md)
-- [Roadmap](docs/ROADMAP.md)
+- [API 参考](docs/API.md)
+- [数据库结构](docs/DB_SCHEMA.sql)
+- [进度日志](docs/PROGRESS.md)
+- [路线图](docs/ROADMAP.md)
