@@ -13,10 +13,103 @@ entries go on top under **Log**.
 | 2 | Auth & security (JWT, roles, audit) | Complete | 2026-12-08 |
 | 3 | Circulation (borrow, return, renew, overdue, fines) | Complete | 2026-12-08 |
 | 4 | Frontend (auth, catalogue, desk, reader portal, dashboard) | Complete | 2026-12-09 |
-| 5 | Testing & quality (coverage, QA, performance) | Not started — next | — |
+| 5 | Testing & quality (coverage, QA, performance) | Complete | 2026-12-18 |
 | 6 | Deployment & documentation (Docker, final docs) | Not started | — |
 
 ## Log
+
+### 2026-12-18 — Phase 5: test & quality baseline (complete)
+
+**Shipped**
+
+- **5.1 Self-contained backend tests:** integration base (`AbstractIntegrationTest`) starts a
+  Testcontainers MySQL 8.0.45 container when Docker is present, or uses an existing server via
+  `TEST_DB_URL` / `TEST_DB_USERNAME` / `TEST_DB_PASSWORD`. Each run wipes and re-migrates the test
+  schema, and each test resets mutable tables to the seed rows.
+- **5.2 Coverage gate:** JaCoCo report + `check-service-coverage` execution (≥ 70 % LINE coverage
+  over `com.library.service.**`) runs on `verify`; surefire (unit) and failsafe (integration) are
+  split by `*Test.java` / `*IT.java`. Current service-layer coverage is **97.7 %**
+  (700 / 716 lines).
+- **5.3 Security matrix:** `controller/SecurityMatrixTest.java` drives all documented endpoints ×
+  {anonymous, READER, LIBRARIAN, ADMIN} through the real JWT filter chain and asserts 401/403/success
+  statuses, the response envelope, validation → `40001`, malformed JSON, 415/406 media errors,
+  tampered/expired tokens and disabled accounts.
+- **5.4 Unit tests:** Mockito tests for `AuthServiceImpl`, `BookServiceImpl`,
+  `CategoryServiceImpl`, `ReaderServiceImpl`, `ReportServiceImpl`, `FineServiceImpl`,
+  `AuditServiceImpl`, `JwtService`, `LoginAttemptService`, `ClientIpResolver`, `SortResolver`
+  and `GlobalExceptionHandler`.
+- **5.5 Integration scenarios:** renew limit, return-with-fine (stock restore + fine row),
+  disabled reader blocked from login/borrow/renew, category cycle + delete conflicts, book delete
+  conflict, concurrent return vs. renew, and overdue scan racing a return.
+- **5.6 Test isolation:** concurrency coverage lives in `BorrowConcurrencyIT` with per-test reset;
+  the overdue scan now reads candidate ids and locks each record by id (`findByIdForUpdate`) so it
+  serialises cleanly with returns instead of deadlocking on a secondary-index range.
+- **5.7 Frontend test baseline:** Vitest + `@vue/test-utils` + jsdom configured
+  (`frontend/vitest.config.js`, `src/test/mount.js`); 56 tests cover `utils/*`, `stores/user`,
+  router guards, the Axios interceptor/error mapping, both form dialogs, `BorrowRecordsTable`,
+  `LoadError`, category manager and `Not Found`. `npm test` script added.
+- **5.8 Smoke test hardening:** `frontend/scripts/smoke-e2e.mjs` honours `E2E_BROWSER_PATH`
+  (auto-detects installed browsers, legacy `E2E_BROWSER` alias kept), waits on API responses rather
+  than table rows, and is idempotent via API preflight/teardown (unique stamps, cleanup of smoke
+  books/categories, leftover loans on seed book 101, reader re-enable). Covers zh-CN locale +
+  reload, reader register/login/profile/logout, librarian dashboard/catalogue/book+category CRUD,
+  lend/renew/return with remark, overdue/fines pages, admin reader edit + disable, admin cleanup,
+  and the reader portal. `e2e-failure.png` is ignored.
+- **5.9 Error handling & states:** backend `GlobalExceptionHandler` returns JSON envelopes for 415
+  (`41500`), 406 (`40600`) and 400 (`40001`) instead of 500; frontend `utils/errors.js` maps
+  business codes to localized messages and preserves `code`/`status` on `RequestError`. Every list,
+  the dashboard, book detail and category manager distinguish error from empty with `LoadError`
+  retry affordances.
+- **5.10 Authorization:** `GET /books?status=…` is LIBRARIAN/ADMIN-only via `@PreAuthorize`;
+  when `status` is omitted readers are implicitly filtered to `status = 1`. `docs/API.md` §3.1
+  documents the behavior.
+- **5.11 Desk correctness:** circulation book picker now sends `status=1`; off-shelf/stock
+  warnings added; `BorrowRecordsTable` renders `returnDate`, `remark` and error state; exposed
+  `borrowDateFrom/To`, `readerId`, `bookId` filters and sort options; page resets on size/delete;
+  `Not Found` route, `scrollBehavior` and `app.config.errorHandler` added. Category CRUD UI
+  (`CategoryManagerDialog.vue`) added so the category APIs are reachable from the catalogue.
+- **5.12 Contract & doc drift:** `docs/API.md` updated for per-endpoint sort defaults/allowed
+  fields, `loanDays` 1–365, `available=false`, book `status` in create/update, category
+  `clearParent`, reader keyword matching email, `activeBorrows` datetimes, field length limits,
+  406/415 codes and report range cap. Code: `@Size` on `description`, `@Validated` bounds on
+  `LibraryProperties`, `clearParent` handling, `available=false` filter.
+- **5.13 Query plan review:** `V3__query_indexes.sql` adds `book.created_at`,
+  `borrow_record.return_date` and `(status, due_date)`; `EXPLAIN` confirms index use for the
+  catalogue sort, returns range, overdue scan and daily borrow trend. Report aggregation moved to
+  SQL (`countBorrowsByDay`, `countReturnsByDay`, `topBorrowedBooks`), range capped at 366 days.
+- **Security hardening started early:** `V2__real_seed_passwords.sql` moved to
+  `db/dev` (loaded by `dev` profile only); `application.yml` no longer has a committed JWT secret
+  default (prod fails fast without `JWT_SECRET`); dev fallback lives in `application-dev.yml`.
+
+**Verification**
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Backend verify | `TEST_DB_URL=…:3308/library_test ./mvnw verify` | 60 unit/security + 10 integration tests, 0 failures; JaCoCo gate met (97.7 % service coverage) |
+| Frontend tests | `cd frontend && npm test` | 13 files, 56 tests passed |
+| Frontend lint | `cd frontend && npm run lint` | clean |
+| Frontend build | `cd frontend && npm run build` | success (chunk-size warning only) |
+| Browser E2E | `npm run smoke` against backend :8081 + Vite :5173 | all checks passed; no page or unexpected API errors |
+| Dev migration | backend restart against `library_db` (MariaDB :3307) | `V3` applied (`flyway_schema_history` at v3) |
+
+**Notes / deviations**
+
+- The smoke run uses `E2E_BASE_URL=http://localhost:5173` in this environment because the local
+  Vite dev server was already on 5173; the default remains 5174.
+- Self-registered smoke readers cannot be deleted (no endpoint yet); they are disabled in the
+  reader-management step, so repeated runs accumulate disabled reader rows but remain green.
+- `BorrowConcurrencyIT` uses `TEST_DB_URL` against the local MySQL 8 test instance; on a clean
+  machine without Docker, either start Docker or document a `TEST_DB_URL` target.
+
+**Next — Phase 6**
+
+1. Add multi-stage Dockerfiles for backend and frontend (nginx with `/api` proxy and SPA fallback)
+   and a full `docker-compose.yml` with MySQL, healthchecks and pinned image tags.
+2. Remove the `dev` profile default from the image; fail fast in `prod` without `JWT_SECRET`,
+   `DB_PASSWORD` and explicit CORS origins; enable forwarding headers and readiness health.
+3. Keep seed/password migrations dev-only, add `ddl-auto: validate` + schema drift check in CI,
+   observability (`logback-spring.xml`, MDC request id, Actuator metrics), backup/restore runbook,
+   GitHub Actions, and deployment/user documentation.
 
 ### 2026-12-18 — Internationalization (English + Simplified Chinese)
 

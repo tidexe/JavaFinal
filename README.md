@@ -6,9 +6,9 @@ librarians and admins.
 
 **Stack:** Java 17 · Spring Boot 3 · MySQL 8 · Vue 3 + Vite · Element Plus · ECharts
 
-**Status:** Phases 0–4 of the roadmap are complete — the API and the full Vue UI for staff
-and readers are implemented. Phase 5 (testing and quality) is next. Delivery notes and
-verification results are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
+**Status:** Phases 0–5 of the roadmap are complete — the API, the Vue UI for staff and
+readers, and the test/quality baseline are implemented. Phase 6 (production readiness) is
+next. Delivery notes and verification results are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Repository layout
 
@@ -25,26 +25,33 @@ verification results are in [`docs/PROGRESS.md`](docs/PROGRESS.md).
 │   │   ├── scheduler/                # OverdueJob (02:00 scan)
 │   │   ├── security/                 # JWT filter/service, handlers, principal
 │   │   └── service/                  # Service interfaces + impl/ implementations
-│   ├── src/main/resources/           # application*.yml, Flyway db/migration
-│   └── src/test/java/com/library/    # service/ unit tests, integration/ MySQL tests
-├── frontend/                         # Vue 3 SPA (Vite)
+│   ├── src/main/resources/           # application*.yml, Flyway db/migration,
+│   │                                 # dev-only seed migration in db/dev
+│   └── src/test/java/com/library/    # common/, controller/, security/, service/ unit tests;
+│                                     # integration/ MySQL scenario tests
+├── frontend/                         # Vue 3 SPA (Vite, Vitest)
 │   ├── scripts/                      # smoke-e2e.mjs browser smoke test
 │   ├── public/                       # Static assets served as-is
+│   ├── vitest.config.js              # Vitest + jsdom configuration
 │   └── src/
 │       ├── api/                      # Axios modules per resource
 │       ├── assets/                   # Global styles
-│       ├── components/               # book/, borrow/, reader/ reusable components
+│       ├── components/               # book/, borrow/, common/, reader/ components
+│       ├── i18n/                     # vue-i18n setup and en / zh-CN locales
 │       ├── layouts/                  # MainLayout.vue
 │       ├── router/                   # Routes + role guards
 │       ├── stores/                   # Pinia user store
-│       ├── utils/                    # request, auth, formatting, query params
+│       ├── test/                     # Vitest setup and mount helper
+│       ├── utils/                    # request, auth, errors, formatting, query params
 │       └── views/                    # auth/, books/, circulation/, fines/,
-│                                     # portal/ (reader pages), readers/, reports/
+│                                     # portal/ (reader pages), readers/, reports/,
+│                                     # NotFoundView.vue
 ├── docs/
 │   ├── API.md                        # REST contract: paths, roles, payloads, error codes
 │   ├── DB_SCHEMA.sql                 # MySQL 8 DDL + seed data + reference queries
 │   ├── PROGRESS.md                   # Phase status and delivery/verification log
-│   ├── ROADMAP.md                    # Stack, milestones, risks, definition of done
+│   ├── ROADMAP.md                    # Historical v1 stack and milestones
+│   ├── ROADMAP_V2.md                 # Forward plan (Phases 5–12)
 │   └── screenshots/                  # Phase 4 UI captures
 ├── docker-compose.yml                # MySQL 8 service (backend/frontend added in Phase 6)
 ├── .env.example                      # Environment template — copy to .env
@@ -83,9 +90,12 @@ Option B — local MySQL 8: create the database and run the schema manually:
 mysql -u root -p < docs/DB_SCHEMA.sql
 ```
 
-Seeded passwords in `docs/DB_SCHEMA.sql` are **placeholders**; Flyway migration
-`V2__real_seed_passwords.sql` replaces them with working BCrypt hashes for the
-dev-only password `ChangeMe123!` (accounts: `admin`, `librarian01`, `reader2026`).
+Seeded passwords in `docs/DB_SCHEMA.sql` are **placeholders**; the dev-only Flyway
+migration `backend/src/main/resources/db/dev/V2__real_seed_passwords.sql` replaces them
+with working BCrypt hashes for the development password `ChangeMe123!`
+(accounts: `admin`, `librarian01`, `reader2026`). It is loaded only by the `dev` profile;
+`test` and `prod` run `classpath:db/migration` only and never apply the published dev
+password hashes.
 
 ### 2. Backend
 
@@ -136,24 +146,39 @@ cd frontend && npm run build           # produces dist/
 
 ## Tests
 
+Backend (Maven; Java 17):
+
 ```bash
-cd backend && ./mvnw test              # 13 tests: borrow/return/renew rules, fines, overdue job
-cd frontend && npm run lint            # ESLint
-cd frontend && npm run build           # production build
+cd backend
+./mvnw test                            # unit tests + MockMvc security matrix (surefire)
+./mvnw verify                          # also runs integration tests (failsafe) + JaCoCo gate
 ```
 
-The backend suite covers borrow / return / renew rules and fine calculation. Integration
-tests run against a real MySQL schema named `library_test` (defaults in
-`src/test/resources/application-test.yml`, overridable with `TEST_DB_URL`,
-`TEST_DB_USERNAME`, `TEST_DB_PASSWORD`). Create it once:
+- Unit tests use Mockito and cover every service, security helper, sort resolver and error
+  handler. `SecurityMatrixTest` exercises all documented endpoints × roles (anonymous,
+  READER, LIBRARIAN, ADMIN) through the real filter chain.
+- Integration tests (`*IT`) run against MySQL 8. By default they start a Testcontainers
+  `mysql:8.0.45` container (requires Docker). To use an existing MySQL 8 server instead,
+  point `TEST_DB_URL` at a schema the user may reset, e.g.:
 
-```sql
-CREATE DATABASE library_test CHARACTER SET utf8mb4;
-GRANT ALL PRIVILEGES ON library_test.* TO 'library'@'%';
+  ```bash
+  TEST_DB_URL='jdbc:mysql://127.0.0.1:3308/library_test?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false' \
+  TEST_DB_USERNAME=library TEST_DB_PASSWORD=... ./mvnw verify
+  ```
+
+  The integration base class wipes and re-migrates the target schema per run and resets
+  mutable tables before each test.
+- JaCoCo enforces ≥ 70 % line coverage over `com.library.service.**` on `verify`; the report
+  is written to `target/site/jacoco/index.html`.
+
+Frontend (Node 20+):
+
+```bash
+cd frontend
+npm test                               # Vitest: utils, stores, router, forms, tables
+npm run lint                           # ESLint
+npm run build                          # production build
 ```
-
-Coverage: concurrent borrows never drive `available_stock` negative, and the
-overdue scan flips records and upserts fines.
 
 Browser smoke test (requires the backend and a running dev server):
 
@@ -162,10 +187,14 @@ cd frontend
 npm run smoke                          # defaults to http://localhost:5174
 ```
 
-It signs in as librarian and reader, exercises catalogue → lend → return → readers →
-route guard, and checks the reader portal. It drives an installed Edge/Chrome through
-`playwright-core` (`E2E_BASE_URL` and `E2E_BROWSER_PATH` override the defaults). The run
-creates and returns one loan, so reset `borrow_record` afterwards for pristine seed data.
+It drives an installed Chrome/Chromium/Edge through `playwright-core` (`E2E_BASE_URL`,
+`E2E_BROWSER_PATH` and `E2E_SCREENSHOT_DIR` override the defaults) and covers the full
+journey: zh-CN locale switch, reader registration/profile/logout, librarian login/dashboard,
+catalogue search, category and book CRUD, circulation lend/renew/return, overdue and fines
+pages, admin reader edit/disable, cleanup as admin, and the reader portal. The run waits on
+API responses, cleans up smoke books/categories/loans before and after the run, and ignores
+`frontend/e2e-failure.png` (written only on failure). Self-registered smoke reader accounts
+are disabled at the end because readers cannot be deleted yet.
 
 ## Conventions
 

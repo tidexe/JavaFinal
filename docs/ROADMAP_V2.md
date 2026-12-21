@@ -67,30 +67,30 @@ critical path** for 10: reservations on counters alone would have to be rewritte
 
 **Goal:** make the existing system safe to change, and fix the client-facing defects the audit found.
 
-- [ ] **5.1 Self-contained backend test run** `M` — add Testcontainers (MySQL 8) or a documented
+- [x] **5.1 Self-contained backend test run** `M` — add Testcontainers (MySQL 8) or a documented
   `docker compose` test profile so `./mvnw test` works on a clean machine. Today
   `src/test/resources/application-test.yml` needs a hand-provisioned `library_test` schema.
-- [ ] **5.2 Coverage you can see** `S` — JaCoCo plugin, report and a service-layer gate (≥ 70 %, the
+- [x] **5.2 Coverage you can see** `S` — JaCoCo plugin, report and a service-layer gate (≥ 70 %, the
   v1 target that is currently unmeasurable); split surefire (unit) / failsafe (integration).
-- [ ] **5.3 Security matrix tests** `M` — `@WebMvcTest` / MockMvc for all 25 endpoints ×
+- [x] **5.3 Security matrix tests** `M` — `@WebMvcTest` / MockMvc for all 25 endpoints ×
   {anonymous, READER, LIBRARIAN, ADMIN}: 401/403/200, envelope shape, validation → `40001`,
   tampered/expired token. `spring-security-test` is already a dependency and is never used.
-- [ ] **5.4 Unit tests for untested services** `M` — `AuthServiceImpl`, `BookServiceImpl`,
+- [x] **5.4 Unit tests for untested services** `M` — `AuthServiceImpl`, `BookServiceImpl`,
   `CategoryServiceImpl`, `ReaderServiceImpl`, `ReportServiceImpl`, `FineServiceImpl`, `JwtService`,
   `LoginAttemptService`, `ClientIpResolver`, `SortResolver`, `GlobalExceptionHandler`.
-- [ ] **5.5 Integration scenarios** `M` — renew limit, return-with-fine, disabled reader blocked from
+- [x] **5.5 Integration scenarios** `M` — renew limit, return-with-fine, disabled reader blocked from
   borrow / login / renew, category cycle and delete conflict, book delete conflict, concurrent
   return and renew, overdue scan racing a return.
-- [ ] **5.6 Test isolation** `S` — `BorrowConcurrencyTest` calls `markOverdue()` against the whole
+- [x] **5.6 Test isolation** `S` — `BorrowConcurrencyTest` calls `markOverdue()` against the whole
   shared schema and cleans up with hand-written JDBC; move to per-test transactions or schema.
-- [ ] **5.7 Frontend test baseline** `M` — Vitest + `@vue/test-utils` + jsdom for `utils/*`,
+- [x] **5.7 Frontend test baseline** `M` — Vitest + `@vue/test-utils` + jsdom for `utils/*`,
   `stores/user.js`, the Axios interceptor, router guards and both form dialogs; add `npm test`.
-- [ ] **5.8 Smoke test hardening** `M` — wait on API responses instead of `.el-table__row`
+- [x] **5.8 Smoke test hardening** `M` — wait on API responses instead of `.el-table__row`
   (race in `smoke-e2e.mjs`), honour the documented `E2E_BROWSER_PATH` (script reads `E2E_BROWSER`,
   defaults to a Windows Edge path), cover register / book CRUD / category / overdue / fines / renew /
   reader edit+disable / logout / zh-CN, add seed+teardown so the run is idempotent, ignore
   `e2e-failure.png`.
-- [ ] **5.9 Error handling & states** `M` —
+- [x] **5.9 Error handling & states** `M` —
   - backend: handle `HttpMediaTypeNotSupportedException` (415), `HttpMediaTypeNotAcceptableException`
     (406) and `MissingServletRequestParameterException` (400) in `GlobalExceptionHandler`; they
     currently surface as `50000`.
@@ -98,21 +98,21 @@ critical path** for 10: reservations on counters alone would have to be rewritte
     the table and relying on a 3-second toast; give the dashboard a real error state instead of an
     endless skeleton; keep the rejected `code`/HTTP status so views can map errors to fields; add a
     business-code → localized message map (server messages are English-only today).
-- [ ] **5.10 Enforce documented authorization** `S` — `GET /books` accepts `status` and returns
+- [x] **5.10 Enforce documented authorization** `S` — `GET /books` accepts `status` and returns
   off-shelf titles to readers, although `docs/API.md` §3.1 marks it LIBRARIAN/ADMIN-only
   (`BookController.search` has no `@PreAuthorize`; only the UI hides it). Decide and enforce.
-- [ ] **5.11 Desk correctness** `S` — the circulation book picker searches with `available: true`
+- [x] **5.11 Desk correctness** `S` — the circulation book picker searches with `available: true`
   but no `status: 1`, so off-shelf books can be selected and then silently blocked
   (`CirculationView.vue`); show an explicit off-shelf/off-stock warning; show `returnDate` and
   `remark` in `BorrowRecordsTable.vue` (staff type a remark that is never rendered); expose the
   unused `borrowDateFrom/To`, `readerId`, `bookId` filters and sorting; reset the page when page
   size or a delete changes the result set; add a Not Found route, `scrollBehavior` and
   `app.config.errorHandler`.
-- [ ] **5.12 Contract & doc drift sweep** `S` — sort defaults (`createdAt,desc` documented vs
+- [x] **5.12 Contract & doc drift sweep** `S` — sort defaults (`createdAt,desc` documented vs
   `borrowDate,desc` / `dueDate,asc` in code), `loanDays` bounds (1–365), reader keyword also matching
   email, `activeBorrows` returning datetimes not dates, `status` in book create/update bodies,
   `available=false` behaviour, category `parentId` cannot be cleared, `@Size` on `description`.
-- [ ] **5.13 Query plan review** `M` — `EXPLAIN` catalogue, circulation and report queries; add
+- [x] **5.13 Query plan review** `M` — `EXPLAIN` catalogue, circulation and report queries; add
   `book.created_at` (the default sort has no index), `borrow_record.return_date` and
   `(status, due_date)`; cap the report range (`ReportServiceImpl.buildTrend` allocates one bucket per
   day for any range); move report aggregation into SQL.
