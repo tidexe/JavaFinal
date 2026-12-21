@@ -2,25 +2,30 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import LoadError from '@/components/common/LoadError.vue'
 import { getFines } from '@/api/fine'
 import { fineStatusType, formatDateTime, formatMoney } from '@/utils/format'
 
 const { t } = useI18n()
 const loading = ref(false)
+const loadError = ref(false)
 const fines = ref([])
 const total = ref(0)
 
 const filters = reactive({
   status: '',
+  readerId: '',
   page: 1,
   size: 10,
 })
 
 async function loadFines() {
   loading.value = true
+  loadError.value = false
   try {
     const result = await getFines({
       status: filters.status,
+      readerId: filters.readerId === '' ? null : Number(filters.readerId),
       page: filters.page,
       size: filters.size,
     })
@@ -29,6 +34,7 @@ async function loadFines() {
   } catch {
     fines.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -58,6 +64,13 @@ onMounted(loadFines)
           <el-option :label="t('common.status.PAID')" value="PAID" />
           <el-option :label="t('common.status.WAIVED')" value="WAIVED" />
         </el-select>
+        <el-input
+          v-model="filters.readerId"
+          :placeholder="t('fines.readerIdPlaceholder')"
+          clearable
+          @keyup.enter="applyFilters"
+          @clear="applyFilters"
+        />
         <el-button type="primary" plain @click="applyFilters">
           {{ t('common.actions.search') }}
         </el-button>
@@ -85,7 +98,8 @@ onMounted(loadFines)
           <template #default="{ row }">{{ formatDateTime(row.paidAt) }}</template>
         </el-table-column>
         <template #empty>
-          <el-empty :description="t('fines.empty')" :image-size="90" />
+          <LoadError v-if="loadError" @retry="loadFines" />
+          <el-empty v-else :description="t('fines.empty')" :image-size="90" />
         </template>
       </el-table>
 

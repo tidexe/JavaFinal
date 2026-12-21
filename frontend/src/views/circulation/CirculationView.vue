@@ -17,12 +17,14 @@ const tab = ref('new')
 
 const readerKeyword = ref('')
 const readerLoading = ref(false)
+const readerError = ref(false)
 const readerResults = ref([])
 const readerSearched = ref(false)
 const selectedReader = ref(null)
 
 const bookKeyword = ref('')
 const bookLoading = ref(false)
+const bookError = ref(false)
 const bookResults = ref([])
 const bookSearched = ref(false)
 const selectedBook = ref(null)
@@ -30,14 +32,26 @@ const loanDays = ref(30)
 const submitting = ref(false)
 
 const recordsLoading = ref(false)
+const recordsError = ref(false)
 const records = ref([])
 const recordsTotal = ref(0)
 const recordFilters = reactive({
   keyword: '',
   status: '',
+  readerId: '',
+  bookId: '',
+  borrowDateFrom: '',
+  borrowDateTo: '',
+  sort: 'borrowDate,desc',
   page: 1,
   size: 10,
 })
+
+const recordSortOptions = computed(() => [
+  { label: t('circulation.records.sortBorrowDateDesc'), value: 'borrowDate,desc' },
+  { label: t('circulation.records.sortDueDateAsc'), value: 'dueDate,asc' },
+  { label: t('circulation.records.sortDueDateDesc'), value: 'dueDate,desc' },
+])
 
 const canCreate = computed(() => {
   const reader = selectedReader.value
@@ -64,11 +78,13 @@ async function searchReader() {
   if (!readerKeyword.value.trim()) return
   readerLoading.value = true
   readerSearched.value = true
+  readerError.value = false
   try {
     const result = await searchReaders({ keyword: readerKeyword.value, size: 6 })
     readerResults.value = result.content
   } catch {
     readerResults.value = []
+    readerError.value = true
   } finally {
     readerLoading.value = false
   }
@@ -90,17 +106,25 @@ function clearReader() {
   readerKeyword.value = ''
   readerResults.value = []
   readerSearched.value = false
+  readerError.value = false
 }
 
 async function searchBook() {
   if (!bookKeyword.value.trim()) return
   bookLoading.value = true
   bookSearched.value = true
+  bookError.value = false
   try {
-    const result = await searchBooks({ keyword: bookKeyword.value, available: true, size: 6 })
+    const result = await searchBooks({
+      keyword: bookKeyword.value,
+      available: true,
+      status: 1,
+      size: 6,
+    })
     bookResults.value = result.content
   } catch {
     bookResults.value = []
+    bookError.value = true
   } finally {
     bookLoading.value = false
   }
@@ -118,6 +142,7 @@ function clearBook() {
   bookKeyword.value = ''
   bookResults.value = []
   bookSearched.value = false
+  bookError.value = false
 }
 
 async function submitLoan() {
@@ -213,10 +238,16 @@ async function handleRenew(row) {
 
 async function loadRecords() {
   recordsLoading.value = true
+  recordsError.value = false
   try {
     const result = await getBorrows({
       keyword: recordFilters.keyword,
       status: recordFilters.status,
+      readerId: recordFilters.readerId === '' ? null : Number(recordFilters.readerId),
+      bookId: recordFilters.bookId === '' ? null : Number(recordFilters.bookId),
+      borrowDateFrom: recordFilters.borrowDateFrom || null,
+      borrowDateTo: recordFilters.borrowDateTo || null,
+      sort: recordFilters.sort,
       page: recordFilters.page,
       size: recordFilters.size,
     })
@@ -225,12 +256,25 @@ async function loadRecords() {
   } catch {
     records.value = []
     recordsTotal.value = 0
+    recordsError.value = true
   } finally {
     recordsLoading.value = false
   }
 }
 
 function applyRecordFilters() {
+  recordFilters.page = 1
+  loadRecords()
+}
+
+function resetRecordFilters() {
+  recordFilters.keyword = ''
+  recordFilters.status = ''
+  recordFilters.readerId = ''
+  recordFilters.bookId = ''
+  recordFilters.borrowDateFrom = ''
+  recordFilters.borrowDateTo = ''
+  recordFilters.sort = 'borrowDate,desc'
   recordFilters.page = 1
   loadRecords()
 }
@@ -288,7 +332,16 @@ onMounted(() => {
                 </el-button>
               </div>
 
-              <div v-if="readerSearched && !readerResults.length && !readerLoading" class="picker-empty">
+              <div v-if="readerError" class="picker-empty">
+                {{ t('errors.loadFailedTitle') }}
+                <el-button link type="primary" @click="searchReader">
+                  {{ t('common.actions.retry') }}
+                </el-button>
+              </div>
+              <div
+                v-else-if="readerSearched && !readerResults.length && !readerLoading"
+                class="picker-empty"
+              >
                 {{ t('circulation.reader.noMatches') }}
               </div>
 
@@ -370,7 +423,16 @@ onMounted(() => {
                 </el-button>
               </div>
 
-              <div v-if="bookSearched && !bookResults.length && !bookLoading" class="picker-empty">
+              <div v-if="bookError" class="picker-empty">
+                {{ t('errors.loadFailedTitle') }}
+                <el-button link type="primary" @click="searchBook">
+                  {{ t('common.actions.retry') }}
+                </el-button>
+              </div>
+              <div
+                v-else-if="bookSearched && !bookResults.length && !bookLoading"
+                class="picker-empty"
+              >
                 {{ t('circulation.book.noMatches') }}
               </div>
 
@@ -411,6 +473,22 @@ onMounted(() => {
                   </dd>
                 </div>
               </dl>
+              <el-alert
+                v-if="selectedBook.status !== 1"
+                class="book-warning"
+                type="warning"
+                :closable="false"
+                show-icon
+                :title="t('circulation.book.offShelfAlert')"
+              />
+              <el-alert
+                v-else-if="selectedBook.availableStock <= 0"
+                class="book-warning"
+                type="warning"
+                :closable="false"
+                show-icon
+                :title="t('circulation.book.outOfStockAlert')"
+              />
               <el-button link type="primary" @click="clearBook">
                 {{ t('circulation.book.change') }}
               </el-button>
@@ -477,10 +555,46 @@ onMounted(() => {
               <el-option :label="t('common.status.OVERDUE')" value="OVERDUE" />
               <el-option :label="t('common.status.RETURNED')" value="RETURNED" />
             </el-select>
+            <el-input
+              v-model="recordFilters.readerId"
+              :placeholder="t('circulation.records.readerIdPlaceholder')"
+              clearable
+              class="narrow-input"
+              @keyup.enter="applyRecordFilters"
+            />
+            <el-input
+              v-model="recordFilters.bookId"
+              :placeholder="t('circulation.records.bookIdPlaceholder')"
+              clearable
+              class="narrow-input"
+              @keyup.enter="applyRecordFilters"
+            />
+            <el-date-picker
+              v-model="recordFilters.borrowDateFrom"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :placeholder="t('circulation.records.dateFromPlaceholder')"
+              class="date-input"
+            />
+            <el-date-picker
+              v-model="recordFilters.borrowDateTo"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :placeholder="t('circulation.records.dateToPlaceholder')"
+              class="date-input"
+            />
+            <el-select v-model="recordFilters.sort" :placeholder="t('circulation.records.sortPlaceholder')">
+              <el-option
+                v-for="option in recordSortOptions"
+                :key="option.value"
+                :label="option.label"
+                :value="option.value"
+              />
+            </el-select>
             <el-button type="primary" plain @click="applyRecordFilters">
               {{ t('common.actions.search') }}
             </el-button>
-            <el-button @click="recordFilters.keyword = ''; recordFilters.status = ''; applyRecordFilters()">
+            <el-button @click="resetRecordFilters">
               {{ t('common.actions.reset') }}
             </el-button>
           </div>
@@ -490,10 +604,12 @@ onMounted(() => {
           <BorrowRecordsTable
             :records="records"
             :loading="recordsLoading"
+            :error="recordsError"
             can-return
             can-renew
             @return="handleReturn"
             @renew="handleRenew"
+            @retry="loadRecords"
           />
           <div class="table-footer">
             <span class="summary">
@@ -647,6 +763,18 @@ onMounted(() => {
 
 .loan-action {
   margin-top: 18px;
+}
+
+.book-warning {
+  margin-bottom: 12px;
+}
+
+.narrow-input {
+  width: 120px;
+}
+
+.date-input {
+  width: 150px;
 }
 
 .loan-row {

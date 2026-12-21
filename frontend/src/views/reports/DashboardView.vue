@@ -11,6 +11,7 @@ import {
 } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
+import LoadError from '@/components/common/LoadError.vue'
 import { getReportSummary } from '@/api/report'
 import { daysAgoString, formatMoney, todayString } from '@/utils/format'
 
@@ -27,6 +28,7 @@ echarts.use([
 
 const { t, locale } = useI18n()
 const loading = ref(false)
+const loadError = ref(false)
 const summary = ref(null)
 const range = ref([daysAgoString(29), todayString()])
 
@@ -53,6 +55,7 @@ function dateRange(days) {
 
 async function loadSummary() {
   loading.value = true
+  loadError.value = false
   try {
     const params = {}
     if (Array.isArray(range.value) && range.value.length === 2) {
@@ -64,6 +67,7 @@ async function loadSummary() {
     renderCharts()
   } catch {
     summary.value = null
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -250,7 +254,9 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <div v-if="summary" class="stat-grid">
+    <LoadError v-if="loadError" class="section-card" @retry="loadSummary" />
+
+    <div v-else-if="summary" class="stat-grid">
       <el-card shadow="never" class="section-card stat">
         <div class="stat-body">
           <span class="stat-label">{{ t('dashboard.stats.titles') }}</span>
@@ -297,7 +303,8 @@ onBeforeUnmount(() => {
 
     <el-skeleton v-else :rows="3" animated />
 
-    <el-card shadow="never" class="section-card chart-card">
+    <template v-if="!loadError">
+      <el-card shadow="never" class="section-card chart-card">
       <template #header>
         <div class="chart-head">
           <strong>{{ t('dashboard.charts.borrowVsReturn') }}</strong>
@@ -315,8 +322,16 @@ onBeforeUnmount(() => {
             <span class="muted">{{ t('dashboard.charts.catalogueByCategoryHint') }}</span>
           </div>
         </template>
-        <div v-if="summary && summary.categoryDistribution.length" ref="categoryRef" class="chart chart-square" />
-        <el-empty v-else :description="t('dashboard.emptyCategories')" :image-size="80" />
+        <div
+          v-if="summary && summary.categoryDistribution.length"
+          ref="categoryRef"
+          class="chart chart-square"
+        />
+        <el-empty
+          v-else-if="!loading"
+          :description="t('dashboard.emptyCategories')"
+          :image-size="80"
+        />
       </el-card>
 
       <el-card shadow="never" class="section-card chart-card">
@@ -327,9 +342,10 @@ onBeforeUnmount(() => {
           </div>
         </template>
         <div v-if="summary && summary.topBooks.length" ref="topBooksRef" class="chart chart-square" />
-        <el-empty v-else :description="t('dashboard.emptyLoans')" :image-size="80" />
+        <el-empty v-else-if="!loading" :description="t('dashboard.emptyLoans')" :image-size="80" />
       </el-card>
     </div>
+    </template>
 
     <p class="muted footnote">
       {{ t('dashboard.footnoteBefore') }}<strong>{{ t('dashboard.refresh') }}</strong>{{ t('dashboard.footnoteAfter') }}

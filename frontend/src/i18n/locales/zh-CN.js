@@ -16,6 +16,7 @@ export default {
       refresh: '刷新',
       select: '选择',
       find: '查找',
+      retry: '重试',
     },
     status: {
       BORROWED: '借阅中',
@@ -52,6 +53,24 @@ export default {
     sessionExpired: '会话已过期，请重新登录',
     network: '网络错误——后端服务是否已启动？',
     forbidden: '您没有权限访问该页面',
+    loadFailedTitle: '数据加载失败',
+    loadFailedHint: '请检查网络连接后重试。',
+    unexpected: '发生错误，请重试。',
+    codes: {
+      invalidParameter: '请检查输入的信息。',
+      businessRule: '当前借阅规则不允许此操作。',
+      unauthorized: '请先登录。',
+      badCredentials: '用户名或密码错误。',
+      forbidden: '您没有权限执行此操作。',
+      notFound: '未找到请求的记录。',
+      methodNotAllowed: '不支持此操作。',
+      notAcceptable: '服务器无法提供所请求的格式。',
+      conflict: '该操作与现有数据冲突。',
+      unsupportedMediaType: '不支持的请求格式。',
+      unprocessable: '当前状态下无法处理该记录。',
+      tooManyRequests: '尝试次数过多，请稍后重试。',
+      internal: '服务器发生错误。',
+    },
   },
 
   routes: {
@@ -67,6 +86,13 @@ export default {
     myBorrows: '我的借阅',
     myFines: '我的罚款',
     profile: '我的资料',
+    notFound: '页面不存在',
+  },
+
+  notFound: {
+    title: '页面不存在',
+    description: '您访问的页面不存在或已被移动。',
+    backHome: '返回首页',
   },
 
   layout: {
@@ -146,6 +172,7 @@ export default {
       allCategories: '全部分类',
       availability: '可借状态',
       availableOnly: '仅可借',
+      outOfStock: '已无库存',
       shelfStatus: '上架状态',
       sort: '排序',
       sortNewest: '最新上架',
@@ -217,6 +244,34 @@ export default {
         totalStockRequired: '请输入总库存',
       },
     },
+    categories: {
+      manage: '分类管理',
+      title: '图书分类',
+      subtitle: '按层级组织馆藏分类。',
+      addTop: '新建顶级分类',
+      addChild: '添加子分类',
+      empty: '暂无分类',
+      created: '分类已创建',
+      updated: '分类已更新',
+      deleted: '分类已删除',
+      deleteTitle: '删除分类',
+      deleteConfirm: '确定删除分类“{name}”吗？此操作无法撤销。',
+      form: {
+        createTitle: '新建分类',
+        editTitle: '编辑分类',
+        name: '名称',
+        code: '编码',
+        parent: '上级分类',
+        parentPlaceholder: '顶级分类',
+        sortOrder: '排序',
+        submitCreate: '创建分类',
+        submitEdit: '保存修改',
+      },
+      validation: {
+        nameRequired: '请输入名称',
+        codeRequired: '请输入编码',
+      },
+    },
   },
 
   borrowTable: {
@@ -225,9 +280,11 @@ export default {
       reader: '读者',
       borrowed: '借出时间',
       due: '应还时间',
+      returned: '归还时间',
       status: '状态',
       renewals: '续借次数',
       fine: '罚款',
+      remark: '备注',
       actions: '操作',
     },
     return: '归还',
@@ -267,6 +324,8 @@ export default {
       stock: '库存',
       stockValue: '{available} / {total}',
       change: '更换图书',
+      offShelfAlert: '该图书已下架——无法办理借阅。',
+      outOfStockAlert: '当前没有可借的库存。',
     },
     loan: {
       period: '借阅期限',
@@ -279,6 +338,14 @@ export default {
     records: {
       keywordPlaceholder: '读者、借书证号或书名',
       statusPlaceholder: '状态',
+      readerIdPlaceholder: '读者 ID',
+      bookIdPlaceholder: '图书 ID',
+      dateFromPlaceholder: '借出开始日期',
+      dateToPlaceholder: '借出结束日期',
+      sortPlaceholder: '排序',
+      sortBorrowDateDesc: '最新借出优先',
+      sortDueDateAsc: '应还日期最早',
+      sortDueDateDesc: '应还日期最晚',
     },
     returnDialog: {
       prompt: '归还 {name} 借阅的《{title}》。可填写可选的图书状况备注。',
@@ -305,6 +372,7 @@ export default {
     title: '罚款管理',
     subtitle: '夜间扫描及归还时产生的逾期费用。',
     statusPlaceholder: '状态',
+    readerIdPlaceholder: '读者 ID',
     columns: {
       fine: '罚款编号',
       loan: '借阅编号',

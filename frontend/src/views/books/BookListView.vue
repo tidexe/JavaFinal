@@ -7,6 +7,8 @@ import { Plus } from '@element-plus/icons-vue'
 
 import BookCover from '@/components/book/BookCover.vue'
 import BookFormDialog from '@/components/book/BookFormDialog.vue'
+import CategoryManagerDialog from '@/components/book/CategoryManagerDialog.vue'
+import LoadError from '@/components/common/LoadError.vue'
 import { deleteBook, getBook, searchBooks } from '@/api/book'
 import { getCategories } from '@/api/category'
 import { useUserStore } from '@/stores/user'
@@ -20,6 +22,7 @@ const canManage = computed(() => userStore.isStaff)
 const canDelete = computed(() => userStore.isAdmin)
 
 const loading = ref(false)
+const loadError = ref(false)
 const books = ref([])
 const total = ref(0)
 const categories = ref([])
@@ -36,6 +39,7 @@ const filters = reactive({
 
 const formVisible = ref(false)
 const editingBook = ref(null)
+const categoryManagerVisible = ref(false)
 
 const sortOptions = computed(() => [
   { label: t('books.list.sortNewest'), value: 'createdAt,desc' },
@@ -53,11 +57,12 @@ const rangeLabel = computed(() => {
 
 async function loadBooks() {
   loading.value = true
+  loadError.value = false
   try {
     const result = await searchBooks({
       keyword: filters.keyword,
       categoryId: filters.categoryId,
-      available: filters.available === 'true' ? true : null,
+      available: filters.available === 'true' ? true : filters.available === 'false' ? false : null,
       status: canManage.value && filters.status !== '' ? filters.status : null,
       sort: filters.sort,
       page: filters.page,
@@ -68,6 +73,7 @@ async function loadBooks() {
   } catch {
     books.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -101,6 +107,11 @@ function openCreate() {
   formVisible.value = true
 }
 
+function refreshAfterCategoryChange() {
+  loadCategories()
+  loadBooks()
+}
+
 async function openEdit(row) {
   try {
     editingBook.value = await getBook(row.id)
@@ -127,6 +138,9 @@ async function removeBook(row) {
   try {
     await deleteBook(row.id)
     ElMessage.success(t('books.list.deleted'))
+    if (books.value.length === 1 && filters.page > 1) {
+      filters.page -= 1
+    }
     loadBooks()
   } catch {
     // Conflict (borrow history exists) is explained by the API message.
@@ -150,9 +164,14 @@ onMounted(() => {
         <h1>{{ t('books.list.title') }}</h1>
         <p>{{ t('books.list.subtitle') }}</p>
       </div>
-      <el-button v-if="canManage" type="primary" :icon="Plus" @click="openCreate">
-        {{ t('books.list.addBook') }}
-      </el-button>
+      <div v-if="canManage" class="header-actions">
+        <el-button @click="categoryManagerVisible = true">
+          {{ t('books.categories.manage') }}
+        </el-button>
+        <el-button type="primary" :icon="Plus" @click="openCreate">
+          {{ t('books.list.addBook') }}
+        </el-button>
+      </div>
     </header>
 
     <el-card shadow="never" class="section-card">
@@ -176,6 +195,7 @@ onMounted(() => {
         />
         <el-select v-model="filters.available" :placeholder="t('books.list.availability')" clearable>
           <el-option :label="t('books.list.availableOnly')" value="true" />
+          <el-option :label="t('books.list.outOfStock')" value="false" />
         </el-select>
         <el-select
           v-if="canManage"
@@ -265,7 +285,8 @@ onMounted(() => {
         </el-table-column>
 
         <template #empty>
-          <el-empty :description="t('books.list.empty')" :image-size="90" />
+          <LoadError v-if="loadError" @retry="loadBooks" />
+          <el-empty v-else :description="t('books.list.empty')" :image-size="90" />
         </template>
       </el-table>
 
@@ -290,10 +311,21 @@ onMounted(() => {
       :categories="categories"
       @saved="loadBooks"
     />
+
+    <CategoryManagerDialog
+      v-model="categoryManagerVisible"
+      @changed="refreshAfterCategoryChange"
+    />
   </div>
 </template>
 
 <style scoped>
+.header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .stock-empty {
   color: #c45656;
   font-weight: 600;

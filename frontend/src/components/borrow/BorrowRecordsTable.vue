@@ -1,18 +1,20 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 
+import LoadError from '@/components/common/LoadError.vue'
 import { formatDateTime, formatMoney, borrowStatusType } from '@/utils/format'
 
 defineProps({
   records: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
+  error: { type: Boolean, default: false },
   showReader: { type: Boolean, default: true },
   canReturn: { type: Boolean, default: false },
   canRenew: { type: Boolean, default: false },
   maxRenew: { type: Number, default: 2 },
 })
 
-const emit = defineEmits(['return', 'renew'])
+const emit = defineEmits(['return', 'renew', 'retry'])
 const { t } = useI18n()
 
 function canRenewRecord(record, maxRenew) {
@@ -53,6 +55,10 @@ function canRenewRecord(record, maxRenew) {
       </template>
     </el-table-column>
 
+    <el-table-column :label="t('borrowTable.columns.returned')" width="150">
+      <template #default="{ row }">{{ formatDateTime(row.returnDate) }}</template>
+    </el-table-column>
+
     <el-table-column :label="t('borrowTable.columns.status')" width="110">
       <template #default="{ row }">
         <el-tag :type="borrowStatusType(row.status)" size="small">
@@ -71,6 +77,10 @@ function canRenewRecord(record, maxRenew) {
           ¥{{ formatMoney(row.fineAmount) }}
         </span>
       </template>
+    </el-table-column>
+
+    <el-table-column :label="t('borrowTable.columns.remark')" min-width="150">
+      <template #default="{ row }">{{ row.remark || '—' }}</template>
     </el-table-column>
 
     <el-table-column
@@ -102,7 +112,8 @@ function canRenewRecord(record, maxRenew) {
     </el-table-column>
 
     <template #empty>
-      <el-empty :description="t('borrowTable.empty')" :image-size="80" />
+      <LoadError v-if="error" @retry="emit('retry')" />
+      <el-empty v-else :description="t('borrowTable.empty')" :image-size="80" />
     </template>
   </el-table>
 </template>

@@ -2,11 +2,13 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import LoadError from '@/components/common/LoadError.vue'
 import { getMyFines } from '@/api/fine'
 import { fineStatusType, formatDateTime, formatMoney } from '@/utils/format'
 
 const { t } = useI18n()
 const loading = ref(false)
+const loadError = ref(false)
 const fines = ref([])
 const total = ref(0)
 
@@ -18,6 +20,7 @@ const filters = reactive({
 
 async function loadFines() {
   loading.value = true
+  loadError.value = false
   try {
     const result = await getMyFines({
       status: filters.status,
@@ -30,6 +33,7 @@ async function loadFines() {
   } catch {
     fines.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -88,7 +92,8 @@ onMounted(loadFines)
           <template #default="{ row }">{{ formatDateTime(row.paidAt) }}</template>
         </el-table-column>
         <template #empty>
-          <el-empty :description="t('fines.my.empty')" :image-size="90" />
+          <LoadError v-if="loadError" @retry="loadFines" />
+          <el-empty v-else :description="t('fines.my.empty')" :image-size="90" />
         </template>
       </el-table>
 

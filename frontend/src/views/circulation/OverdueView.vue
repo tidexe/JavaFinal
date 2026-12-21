@@ -9,6 +9,7 @@ import { formatMoney } from '@/utils/format'
 
 const { t } = useI18n()
 const loading = ref(false)
+const loadError = ref(false)
 const records = ref([])
 const total = ref(0)
 
@@ -16,6 +17,7 @@ const pager = reactive({ page: 1, size: 10 })
 
 async function loadOverdue() {
   loading.value = true
+  loadError.value = false
   try {
     const result = await getOverdueBorrows({ page: pager.page, size: pager.size })
     records.value = result.content
@@ -23,9 +25,15 @@ async function loadOverdue() {
   } catch {
     records.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
+}
+
+function applyPageSize() {
+  pager.page = 1
+  loadOverdue()
 }
 
 async function handleReturn(row) {
@@ -80,8 +88,10 @@ onMounted(loadOverdue)
       <BorrowRecordsTable
         :records="records"
         :loading="loading"
+        :error="loadError"
         can-return
         @return="handleReturn"
+        @retry="loadOverdue"
       />
       <div class="table-footer">
         <span class="summary">
@@ -95,7 +105,7 @@ onMounted(loadOverdue)
           layout="sizes, prev, pager, next"
           background
           @current-change="loadOverdue"
-          @size-change="loadOverdue"
+          @size-change="applyPageSize"
         />
       </div>
     </el-card>

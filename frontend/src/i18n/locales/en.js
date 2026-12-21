@@ -16,6 +16,7 @@ export default {
       refresh: 'Refresh',
       select: 'Select',
       find: 'Find',
+      retry: 'Try again',
     },
     status: {
       BORROWED: 'Borrowed',
@@ -52,6 +53,24 @@ export default {
     sessionExpired: 'Session expired, please sign in again',
     network: 'Network error — is the backend running?',
     forbidden: 'You do not have permission to open that page',
+    loadFailedTitle: 'Could not load this data',
+    loadFailedHint: 'Check your connection and try again.',
+    unexpected: 'Something went wrong. Please try again.',
+    codes: {
+      invalidParameter: 'Please check the information you entered.',
+      businessRule: 'This action is not allowed by the current circulation rules.',
+      unauthorized: 'Please sign in to continue.',
+      badCredentials: 'Incorrect username or password.',
+      forbidden: 'You do not have permission to do that.',
+      notFound: 'The requested record was not found.',
+      methodNotAllowed: 'This operation is not supported.',
+      notAcceptable: 'The server cannot produce the requested format.',
+      conflict: 'That conflicts with existing data.',
+      unsupportedMediaType: 'Unsupported request format.',
+      unprocessable: 'This record cannot be processed in its current state.',
+      tooManyRequests: 'Too many attempts. Please wait and try again.',
+      internal: 'The server ran into an error.',
+    },
   },
 
   routes: {
@@ -67,6 +86,13 @@ export default {
     myBorrows: 'My borrows',
     myFines: 'My fines',
     profile: 'My profile',
+    notFound: 'Page not found',
+  },
+
+  notFound: {
+    title: 'Page not found',
+    description: 'The page you are looking for does not exist or has moved.',
+    backHome: 'Back to home',
   },
 
   layout: {
@@ -148,6 +174,7 @@ export default {
       allCategories: 'All categories',
       availability: 'Availability',
       availableOnly: 'Available only',
+      outOfStock: 'Out of stock',
       shelfStatus: 'Shelf status',
       sort: 'Sort',
       sortNewest: 'Newest first',
@@ -219,6 +246,34 @@ export default {
         totalStockRequired: 'Total stock is required',
       },
     },
+    categories: {
+      manage: 'Manage categories',
+      title: 'Categories',
+      subtitle: 'Organise the catalogue into a hierarchy.',
+      addTop: 'New category',
+      addChild: 'Add child',
+      empty: 'No categories yet',
+      created: 'Category created',
+      updated: 'Category updated',
+      deleted: 'Category deleted',
+      deleteTitle: 'Delete category',
+      deleteConfirm: 'Delete category “{name}”? This cannot be undone.',
+      form: {
+        createTitle: 'New category',
+        editTitle: 'Edit category',
+        name: 'Name',
+        code: 'Code',
+        parent: 'Parent category',
+        parentPlaceholder: 'Top level',
+        sortOrder: 'Sort order',
+        submitCreate: 'Create category',
+        submitEdit: 'Save changes',
+      },
+      validation: {
+        nameRequired: 'Name is required',
+        codeRequired: 'Code is required',
+      },
+    },
   },
 
   borrowTable: {
@@ -227,9 +282,11 @@ export default {
       reader: 'Reader',
       borrowed: 'Borrowed',
       due: 'Due',
+      returned: 'Returned',
       status: 'Status',
       renewals: 'Renewals',
       fine: 'Fine',
+      remark: 'Remark',
       actions: 'Actions',
     },
     return: 'Return',
@@ -269,6 +326,8 @@ export default {
       stock: 'Stock',
       stockValue: '{available} of {total}',
       change: 'Change book',
+      offShelfAlert: 'This book is off shelf — loans are blocked.',
+      outOfStockAlert: 'No copies are currently available for loan.',
     },
     loan: {
       period: 'Loan period',
@@ -281,6 +340,14 @@ export default {
     records: {
       keywordPlaceholder: 'Reader, card number or book title',
       statusPlaceholder: 'Status',
+      readerIdPlaceholder: 'Reader ID',
+      bookIdPlaceholder: 'Book ID',
+      dateFromPlaceholder: 'Borrowed from',
+      dateToPlaceholder: 'Borrowed to',
+      sortPlaceholder: 'Sort',
+      sortBorrowDateDesc: 'Newest borrow first',
+      sortDueDateAsc: 'Due date soonest',
+      sortDueDateDesc: 'Due date latest',
     },
     returnDialog: {
       prompt: 'Return “{title}” for {name}. Add an optional condition note.',
@@ -307,6 +374,7 @@ export default {
     title: 'Fines',
     subtitle: 'Overdue charges raised by the nightly scan and at return time.',
     statusPlaceholder: 'Status',
+    readerIdPlaceholder: 'Reader ID',
     columns: {
       fine: 'Fine',
       loan: 'Loan',

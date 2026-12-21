@@ -7,6 +7,9 @@ import { useUserStore } from '@/stores/user'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition || { top: 0 }
+  },
   routes: [
     {
       path: '/login',
@@ -89,16 +92,18 @@ const router = createRouter({
           component: () => import('@/views/portal/ProfileView.vue'),
           meta: { roles: ['READER'], title: 'routes.profile' },
         },
+        {
+          path: ':pathMatch(.*)*',
+          name: 'not-found',
+          component: () => import('@/views/NotFoundView.vue'),
+          meta: { title: 'routes.notFound' },
+        },
       ],
-    },
-    {
-      path: '/:pathMatch(.*)*',
-      redirect: '/',
     },
   ],
 })
 
-router.beforeEach(async (to) => {
+export async function authGuard(to) {
   const userStore = useUserStore()
   const hasToken = Boolean(userStore.token)
 
@@ -125,6 +130,8 @@ router.beforeEach(async (to) => {
   }
 
   return true
-})
+}
+
+router.beforeEach(authGuard)
 
 export default router

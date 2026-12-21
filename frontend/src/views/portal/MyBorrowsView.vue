@@ -12,6 +12,7 @@ const userStore = useUserStore()
 const { t } = useI18n()
 
 const loading = ref(false)
+const loadError = ref(false)
 const records = ref([])
 const total = ref(0)
 
@@ -32,6 +33,7 @@ const reader = computed(() => userStore.reader)
 
 async function loadRecords() {
   loading.value = true
+  loadError.value = false
   try {
     const result = await getMyBorrows({
       status: filters.status,
@@ -44,6 +46,7 @@ async function loadRecords() {
   } catch {
     records.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -123,10 +126,12 @@ onMounted(async () => {
       <BorrowRecordsTable
         :records="records"
         :loading="loading"
+        :error="loadError"
         :show-reader="false"
         can-renew
         :max-renew="2"
         @renew="handleRenew"
+        @retry="loadRecords"
       />
       <div class="table-footer">
         <span class="summary">

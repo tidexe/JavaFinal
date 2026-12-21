@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import BorrowRecordsTable from '@/components/borrow/BorrowRecordsTable.vue'
+import LoadError from '@/components/common/LoadError.vue'
 import ReaderFormDialog from '@/components/reader/ReaderFormDialog.vue'
 import { getReader, searchReaders, updateReaderStatus } from '@/api/reader'
 import { useUserStore } from '@/stores/user'
@@ -13,6 +14,7 @@ const { t } = useI18n()
 const isAdmin = computed(() => userStore.isAdmin)
 
 const loading = ref(false)
+const loadError = ref(false)
 const readers = ref([])
 const total = ref(0)
 
@@ -32,6 +34,7 @@ const detail = ref(null)
 
 async function loadReaders() {
   loading.value = true
+  loadError.value = false
   try {
     const result = await searchReaders({
       keyword: filters.keyword,
@@ -44,6 +47,7 @@ async function loadReaders() {
   } catch {
     readers.value = []
     total.value = 0
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -196,7 +200,8 @@ onMounted(loadReaders)
         </el-table-column>
 
         <template #empty>
-          <el-empty :description="t('readers.empty')" :image-size="90" />
+          <LoadError v-if="loadError" @retry="loadReaders" />
+          <el-empty v-else :description="t('readers.empty')" :image-size="90" />
         </template>
       </el-table>
 

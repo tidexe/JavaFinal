@@ -42,6 +42,7 @@ export default [
         ...browserGlobals,
         process: 'readonly',
         Buffer: 'readonly',
+        fetch: 'readonly',
       },
     },
   },

@@ -6,6 +6,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 
 import BookCover from '@/components/book/BookCover.vue'
 import BookFormDialog from '@/components/book/BookFormDialog.vue'
+import LoadError from '@/components/common/LoadError.vue'
 import { deleteBook, getBook } from '@/api/book'
 import { getCategories } from '@/api/category'
 import { useUserStore } from '@/stores/user'
@@ -20,16 +21,19 @@ const canManage = computed(() => userStore.isStaff)
 const canDelete = computed(() => userStore.isAdmin)
 
 const loading = ref(false)
+const loadError = ref(false)
 const book = ref(null)
 const categories = ref([])
 const formVisible = ref(false)
 
 async function loadBook() {
   loading.value = true
+  loadError.value = false
   try {
     book.value = await getBook(route.params.id)
   } catch {
     book.value = null
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -155,6 +159,8 @@ onMounted(() => {
         </div>
       </div>
     </el-card>
+
+    <LoadError v-else-if="loadError" @retry="loadBook" />
 
     <el-empty v-else-if="!loading" :description="t('books.detail.notFound')">
       <el-button type="primary" @click="router.push({ name: 'books' })">
