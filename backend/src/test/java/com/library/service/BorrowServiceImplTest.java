@@ -312,10 +312,11 @@ class BorrowServiceImplTest {
                 fiveDaysAgo.minusDays(30).atTime(10, 0), fiveDaysAgo.atTime(21, 0));
         record.setFineAmount(BigDecimal.ZERO.setScale(2));
 
-        when(borrowRecordRepository.findByStatusAndDueDateBefore(eq(BorrowStatus.BORROWED), any(LocalDateTime.class)))
-                .thenReturn(List.of(record));
-        when(borrowRecordRepository.findByStatusAndDueDateBefore(eq(BorrowStatus.OVERDUE), any(LocalDateTime.class)))
+        when(borrowRecordRepository.findIdsByStatusAndDueDateBefore(eq(BorrowStatus.BORROWED), any(LocalDateTime.class)))
+                .thenReturn(List.of(5001L));
+        when(borrowRecordRepository.findIdsByStatusAndDueDateBefore(eq(BorrowStatus.OVERDUE), any(LocalDateTime.class)))
                 .thenReturn(List.of());
+        when(borrowRecordRepository.findByIdForUpdate(5001L)).thenReturn(Optional.of(record));
         when(fineRepository.findByBorrowId(5001L)).thenReturn(Optional.empty());
 
         int marked = service.markOverdue();
@@ -327,6 +328,22 @@ class BorrowServiceImplTest {
         ArgumentCaptor<Fine> captor = ArgumentCaptor.forClass(Fine.class);
         verify(fineRepository).save(captor.capture());
         assertEquals(0, captor.getValue().getAmount().compareTo(new BigDecimal("2.50")));
+    }
+
+    @Test
+    void markOverdueSkipsRecordsReturnedBeforeTheLockWasAcquired() {
+        LocalDate fiveDaysAgo = LocalDate.now(SERVER_ZONE).minusDays(5);
+        BorrowRecord returned = record(5002L, 1L, 101L, BorrowStatus.RETURNED,
+                fiveDaysAgo.minusDays(30).atTime(10, 0), fiveDaysAgo.atTime(21, 0));
+        when(borrowRecordRepository.findIdsByStatusAndDueDateBefore(eq(BorrowStatus.BORROWED), any(LocalDateTime.class)))
+                .thenReturn(List.of(5002L));
+        when(borrowRecordRepository.findIdsByStatusAndDueDateBefore(eq(BorrowStatus.OVERDUE), any(LocalDateTime.class)))
+                .thenReturn(List.of());
+        when(borrowRecordRepository.findByIdForUpdate(5002L)).thenReturn(Optional.of(returned));
+
+        assertEquals(0, service.markOverdue());
+        assertEquals(BorrowStatus.RETURNED, returned.getStatus());
+        verify(fineRepository, never()).save(any(Fine.class));
     }
 
     private void authenticateAs(Long userId, Role role) {

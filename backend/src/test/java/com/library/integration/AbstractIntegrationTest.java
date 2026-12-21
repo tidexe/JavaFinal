@@ -43,6 +43,7 @@ public abstract class AbstractIntegrationTest {
         jdbcTemplate.update("delete from book where id > 103");
         jdbcTemplate.update("delete from reader where id > 1");
         jdbcTemplate.update("delete from sys_user where id > 3");
+        jdbcTemplate.update("update book_category set parent_id = null where id > 5");
         jdbcTemplate.update("delete from book_category where id > 5");
         jdbcTemplate.update("update book set total_stock = case id when 101 then 5 when 102 then 3 when 103 then 4 else total_stock end, "
                 + "available_stock = case id when 101 then 5 when 102 then 3 when 103 then 4 else available_stock end, status = 1 "

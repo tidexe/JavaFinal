@@ -83,7 +83,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotAcceptable(HttpMediaTypeNotAcceptableException ex) {
+        // The request's Accept header cannot be satisfied; still answer with the JSON
+        // error envelope rather than an empty body so clients can parse the code.
         return ResponseEntity.status(ErrorCode.NOT_ACCEPTABLE.getStatus())
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                 .body(ApiResponse.failure(ErrorCode.NOT_ACCEPTABLE.getCode(),
                         ErrorCode.NOT_ACCEPTABLE.getDefaultMessage()));
     }

@@ -178,6 +178,8 @@ public class BookServiceImpl implements BookService {
         }
         if (Boolean.TRUE.equals(available)) {
             spec = spec.and((root, query, cb) -> cb.greaterThan(root.get("availableStock"), 0));
+        } else if (Boolean.FALSE.equals(available)) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("availableStock"), 0));
         }
         if (status != null) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));

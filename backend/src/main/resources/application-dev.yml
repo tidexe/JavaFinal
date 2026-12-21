@@ -1,4 +1,7 @@
 spring:
+  flyway:
+    # Dev-only location carries the seed password hashes; prod/test never load it.
+    locations: classpath:db/migration,classpath:db/dev
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/library_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
     username: ${DB_USERNAME:library}
@@ -15,3 +18,8 @@ logging:
   level:
     com.library: DEBUG
     org.hibernate.SQL: DEBUG
+
+app:
+  jwt:
+    # Local development fallback only; prod and test profiles must provide JWT_SECRET.
+    secret: ${JWT_SECRET:dev-only-change-me-0123456789abcdef}

@@ -256,22 +256,33 @@ public class BorrowServiceImpl implements BorrowService {
     @Transactional
     public int markOverdue() {
         LocalDateTime now = LocalDateTime.now(SERVER_ZONE);
-        List<BorrowRecord> newlyOverdue =
-                borrowRecordRepository.findByStatusAndDueDateBefore(BorrowStatus.BORROWED, now);
-        List<BorrowRecord> stillOverdue =
-                borrowRecordRepository.findByStatusAndDueDateBefore(BorrowStatus.OVERDUE, now);
+        List<Long> candidateIds = new java.util.ArrayList<>();
+        candidateIds.addAll(borrowRecordRepository
+                .findIdsByStatusAndDueDateBefore(BorrowStatus.BORROWED, now));
+        candidateIds.addAll(borrowRecordRepository
+                .findIdsByStatusAndDueDateBefore(BorrowStatus.OVERDUE, now));
+        candidateIds.sort(Long::compareTo);
 
         int marked = 0;
-        for (BorrowRecord record : newlyOverdue) {
-            record.setStatus(BorrowStatus.OVERDUE);
+        int finesUpdated = 0;
+        for (Long id : candidateIds) {
+            BorrowRecord record = borrowRecordRepository.findByIdForUpdate(id).orElse(null);
+            if (record == null || record.getStatus() == BorrowStatus.RETURNED) {
+                continue;
+            }
+            boolean newlyOverdue = record.getStatus() == BorrowStatus.BORROWED
+                    && record.getDueDate() != null
+                    && record.getDueDate().isBefore(now);
+            if (newlyOverdue) {
+                record.setStatus(BorrowStatus.OVERDUE);
+                marked++;
+            } else if (record.getStatus() != BorrowStatus.OVERDUE) {
+                continue;
+            }
             refreshFine(record, now);
-            marked++;
-        }
-        for (BorrowRecord record : stillOverdue) {
-            refreshFine(record, now);
+            finesUpdated++;
         }
 
-        int finesUpdated = newlyOverdue.size() + stillOverdue.size();
         auditService.recordForUser(null, "OVERDUE_SCAN", null, null, Map.of(
                 "markedOverdue", marked,
                 "finesUpdated", finesUpdated));

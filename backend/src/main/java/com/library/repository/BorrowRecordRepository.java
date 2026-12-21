@@ -112,6 +112,17 @@ public interface BorrowRecordRepository extends JpaRepository<BorrowRecord, Long
                                    @Param("now") LocalDateTime now,
                                    Pageable pageable);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    List<BorrowRecord> findByStatusAndDueDateBefore(BorrowStatus status, LocalDateTime dueDate);
+    /**
+     * Ids of records in {@code status} past {@code dueDate}. The overdue scan locks
+     * each row by primary key afterwards so it serialises cleanly with returns
+     * (locking a secondary-index range while another transaction flips {@code status}
+     * deadlocks in InnoDB).
+     */
+    @Query("""
+            select br.id from BorrowRecord br
+            where br.status = :status and br.dueDate < :dueDate
+            order by br.id asc
+            """)
+    List<Long> findIdsByStatusAndDueDateBefore(@Param("status") BorrowStatus status,
+                                               @Param("dueDate") LocalDateTime dueDate);
 }

@@ -43,7 +43,7 @@ app:
   cors:
     allowed-origins: ${FRONTEND_ORIGIN:http://localhost:5173,http://localhost:5174}
   jwt:
-    secret: ${JWT_SECRET:local-dev-secret-change-me-0123456789abcdef}
+    secret: ${JWT_SECRET}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:7200}
 
 library:
